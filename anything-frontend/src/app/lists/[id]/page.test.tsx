@@ -34,9 +34,10 @@ jest.mock('@/lib/apiClient', () => ({
 
 const mockPush = jest.fn()
 const mockBack = jest.fn()
+const mockReplace = jest.fn()
 // Use a stable object reference so useRouter() returns the same object on every render,
 // preventing infinite re-render loops caused by the useEffect dependency on router.
-const mockRouter = { push: mockPush, back: mockBack }
+const mockRouter = { push: mockPush, back: mockBack, replace: mockReplace }
 let mockEditParam = false
 jest.mock('next/navigation', () => ({
   useRouter: () => mockRouter,
@@ -123,6 +124,40 @@ describe('ListDetailPage', () => {
     // The views would otherwise render under an untitled page and report the
     // same failure a second time.
     expect(screen.queryByText('No items yet.')).not.toBeInTheDocument()
+  })
+
+  it('offers "Go shopping" in shopping-list edit mode and returns to the view', async () => {
+    const user = userEvent.setup()
+    mockGet.mockResolvedValue({ id: 1, name: 'Groceries', type: 1 })
+    mockItemsGet.mockResolvedValue([])
+    render(<ListDetailPage />)
+    await user.click(await screen.findByRole('button', { name: 'Edit items' }))
+    expect(mockPush).toHaveBeenCalledWith('?edit=true')
+
+    await user.click(await screen.findByRole('button', { name: 'Go shopping' }))
+    // Entered from the view, so leaving pops that entry rather than pushing another.
+    expect(mockBack).toHaveBeenCalled()
+    expect(await screen.findByRole('button', { name: 'Edit items' })).toBeInTheDocument()
+  })
+
+  it('replaces the URL when "Go shopping" is used on a list opened in edit mode', async () => {
+    const user = userEvent.setup()
+    mockEditParam = true
+    mockGet.mockResolvedValue({ id: 1, name: 'Groceries', type: 1 })
+    mockItemsGet.mockResolvedValue([])
+    render(<ListDetailPage />)
+    await user.click(await screen.findByRole('button', { name: 'Go shopping' }))
+    expect(mockReplace).toHaveBeenCalledWith('/lists/1')
+    expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  it('does not offer "Go shopping" for a general checklist in edit mode', async () => {
+    mockEditParam = true
+    mockGet.mockResolvedValue({ id: 1, name: 'Chores', type: 0 })
+    mockItemsGet.mockResolvedValue([])
+    render(<ListDetailPage />)
+    await waitFor(() => expect(screen.getByText('Chores')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Go shopping' })).not.toBeInTheDocument()
   })
 
   it('shows Rename in action menu when not in edit mode', async () => {

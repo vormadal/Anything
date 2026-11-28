@@ -2314,6 +2314,19 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     );
   });
 
+  test("shopping list - edit mode go shopping button", async ({ page }) => {
+    await page.goto("/lists/1");
+    await new PageActions(page).click("Edit items");
+    await page.waitForLoadState("networkidle");
+    // Blur the auto-focused add box so the usuals dropdown doesn't cover the list.
+    await page.getByPlaceholder("Add an item...").blur();
+    await expect(page.getByRole("button", { name: "Go shopping" })).toBeVisible();
+    await expect(page).toHaveScreenshot(
+      "list-detail-edit-go-shopping.png",
+      screenshotOptions
+    );
+  });
+
   test("shopping list - typo-tolerant item suggestions", async ({ page }) => {
     // Baseline regenerated from scratch after correcting the scenario below.
     await page.goto("/lists/1");

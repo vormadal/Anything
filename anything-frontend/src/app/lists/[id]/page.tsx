@@ -14,7 +14,7 @@ import { EditListNameDialog } from "@/components/EditListNameDialog";
 import { AddItemsToTemplateDialog } from "@/components/AddItemsToTemplateDialog";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { useHeaderActions } from "@/context/PageActionsContext";
+import { useHeaderActions, type PageAction } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { usePageActions } from "@/hooks/usePageActions";
 import { LayoutList, Trash2, MoreVertical, SquarePen, ShoppingCart, ListChecks, LayoutTemplate, PackagePlus } from "lucide-react";
@@ -164,17 +164,39 @@ export default function ListDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGeneral, isOnline, listId, !!sourceTemplate, setHeaderActions, setLeftAction]);
 
-  usePageActions(
-    isEditMode || listLoad.failed
-      ? []
-      : [
-          {
-            label: "Edit items",
-            icon: LayoutList,
-            onSelect: () => { setIsEditMode(true); router.push("?edit=true"); },
-          },
-        ]
-  );
+  // Set when edit mode was entered from the view on this page, so leaving it can
+  // pop that history entry instead of stacking a second copy of the view.
+  const enteredEditHereRef = useRef(false);
+
+  const enterEditMode = () => {
+    enteredEditHereRef.current = true;
+    setIsEditMode(true);
+    router.push("?edit=true");
+  };
+
+  const leaveEditMode = () => {
+    setIsEditMode(false);
+    if (enteredEditHereRef.current) {
+      enteredEditHereRef.current = false;
+      router.back();
+    } else {
+      // Opened straight on ?edit=true (a link or reload): there is no view entry
+      // behind us to go back to, so swap the URL in place.
+      router.replace(`/lists/${listId}`);
+    }
+  };
+
+  const editModeActions = isGeneral
+    ? []
+    : [{ label: "Go shopping", icon: ShoppingCart, onSelect: leaveEditMode }];
+
+  let pageActions: PageAction[] = [];
+  if (!listLoad.failed) {
+    pageActions = isEditMode
+      ? editModeActions
+      : [{ label: "Edit items", icon: LayoutList, onSelect: enterEditMode }];
+  }
+  usePageActions(pageActions);
 
   return (
     <div className="container mx-auto px-4 py-4 max-w-4xl">
