@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import type { ItemSuggestionResponse, ShoppingListItem } from "@/lib/api-client/models/index";
 
 export const ITEM_SUGGESTIONS_LISTBOX_ID = "item-suggestions";
@@ -73,6 +73,8 @@ export function ItemSuggestions({
       {suggestions.map((suggestion, index) => {
         const quantity = formatQuantity(suggestion.suggestedAmount, suggestion.suggestedUnit);
         const active = index === activeIndex;
+        // The typed-text row carries no recommendation; mark it as a new item.
+        const typed = suggestion.recommendationId == null;
         return (
           <li
             key={suggestion.recommendationId ?? `typed-${suggestion.name}`}
@@ -90,7 +92,14 @@ export function ItemSuggestions({
               }}
               className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left px-3 py-2 text-sm hover:bg-blue-50 dark:hover:bg-gray-600 text-gray-900 dark:text-white"
             >
-              <span className="truncate">{suggestion.name}</span>
+              {typed ? (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <span className="truncate">Add “{suggestion.name}”</span>
+                </span>
+              ) : (
+                <span className="truncate">{suggestion.name}</span>
+              )}
               {quantity && (
                 <span className="shrink-0 text-gray-400 dark:text-gray-400">{quantity}</span>
               )}

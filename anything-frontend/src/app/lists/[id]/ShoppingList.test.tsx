@@ -929,7 +929,7 @@ describe('Shopping list on /lists/[id]', () => {
 
     await screen.findByRole('button', { name: 'Add Milk' })
     const options = screen.getAllByRole('option')
-    expect(options[0]).toHaveTextContent('Mi')
+    expect(options[0]).toHaveTextContent('Add “Mi”')
     await user.click(screen.getByRole('button', { name: 'Add Mi' }))
 
     await waitFor(() => {

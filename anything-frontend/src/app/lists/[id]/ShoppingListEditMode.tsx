@@ -291,7 +291,7 @@ export function ShoppingListEditMode({ listId }: Props) {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="w-16 px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+              className="w-20 px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
             />
             <Button type="submit" size="icon" disabled={addItem.isPending} aria-label="Add item">
               <Plus className="h-4 w-4" />
