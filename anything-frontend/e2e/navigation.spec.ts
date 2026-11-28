@@ -70,7 +70,7 @@ test("unauthenticated access redirects to login", async ({ browser }) => {
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await context.newPage();
 
-  await page.goto("/shopping-lists");
+  await page.goto("/lists");
   // The redirect is client-side (AuthGuard), so wait for the navigation to complete
   await page.waitForURL(/\/login/, { waitUntil: "commit", timeout: 15000 });
 

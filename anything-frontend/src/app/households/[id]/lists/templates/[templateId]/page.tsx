@@ -20,7 +20,7 @@ import { useShoppingList, useDeleteShoppingList } from "@/hooks/useShoppingLists
 import { useEditListNameDialog } from "@/hooks/useEditListNameDialog";
 import { MoreVertical, SquarePen, Trash2 } from "lucide-react";
 import { GeneralChecklistEditMode } from "@/app/lists/[id]/GeneralChecklistEditMode";
-import { ShoppingListEditMode } from "@/app/shopping-lists/[id]/ShoppingListEditMode";
+import { ShoppingListEditMode } from "@/app/lists/[id]/ShoppingListEditMode";
 
 export default function TemplateDetailPage() {
   const { data: user } = useCurrentUser();

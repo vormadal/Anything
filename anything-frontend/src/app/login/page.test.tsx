@@ -94,7 +94,7 @@ describe("LoginPage", () => {
     };
 
     mockLoginPost.mockResolvedValueOnce(mockLoginResponse);
-    mockGet.mockReturnValue("/shopping-lists");
+    mockGet.mockReturnValue("/lists");
 
     renderWithClient(<LoginPage />);
 
@@ -107,7 +107,7 @@ describe("LoginPage", () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/shopping-lists");
+      expect(mockPush).toHaveBeenCalledWith("/lists");
     });
   });
 

@@ -18,7 +18,6 @@ const MENU_PATHS = new Set([
   "/inventory",
   "/households",
   "/notifications",
-  "/shopping-lists",
   "/profile",
   "/admin/invite",
   "/admin/search-index",
@@ -26,7 +25,7 @@ const MENU_PATHS = new Set([
 
 /** A section's own detail page (`/lists/12`, `/inventory/boxes/3`) keeps the burger. */
 const MENU_DETAIL_PATTERNS = [
-  /^\/(lists|notes|recipes|food-plans|bills|renovation|households|shopping-lists)\/\d+$/,
+  /^\/(lists|notes|recipes|food-plans|bills|renovation|households)\/\d+$/,
   /^\/inventory\/(items|boxes|places)\/\d+$/,
 ];
 
