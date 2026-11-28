@@ -918,6 +918,57 @@ describe('Shopping list on /lists/[id]', () => {
     expect(nameInput).toHaveValue('')
   })
 
+  it('offers what was typed as the top suggestion and adds it in one tap', async () => {
+    const user = userEvent.setup()
+    mockItemsGet.mockResolvedValue([])
+    mockSuggestionsGet.mockResolvedValue([milkSuggestion])
+    mockItemsPost.mockResolvedValueOnce({ id: 9, name: 'Mi', isChecked: false, shoppingListId: 1 })
+
+    const nameInput = await openEditMode(user)
+    await user.type(nameInput, 'Mi')
+
+    await screen.findByRole('button', { name: 'Add Milk' })
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveTextContent('Mi')
+    await user.click(screen.getByRole('button', { name: 'Add Mi' }))
+
+    await waitFor(() => {
+      expect(mockItemsPost).toHaveBeenCalledWith({ name: 'Mi', amount: null, unit: null })
+    })
+    expect(nameInput).toHaveValue('')
+  })
+
+  it('does not repeat the typed name when a suggestion already has it', async () => {
+    const user = userEvent.setup()
+    mockItemsGet.mockResolvedValue([])
+    mockSuggestionsGet.mockResolvedValue([milkSuggestion])
+
+    const nameInput = await openEditMode(user)
+    await user.type(nameInput, 'milk')
+
+    expect(await screen.findByRole('button', { name: 'Add Milk' })).toBeInTheDocument()
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+  })
+
+  it('collapses Unit and the add button while the name box has focus', async () => {
+    const user = userEvent.setup()
+    mockItemsGet.mockResolvedValue([])
+    mockSuggestionsGet.mockResolvedValue([milkSuggestion])
+
+    const nameInput = await openEditMode(user)
+    const extras = () => screen.getByPlaceholderText('Unit').parentElement!
+    await user.click(nameInput)
+    expect(extras()).toHaveAttribute('inert')
+
+    await user.click(screen.getByPlaceholderText('Qty'))
+    expect(extras()).not.toHaveAttribute('inert')
+
+    await user.click(nameInput)
+    await user.type(nameInput, 'Mi')
+    await user.click(await screen.findByRole('button', { name: 'Adjust Milk before adding' }))
+    expect(extras()).not.toHaveAttribute('inert')
+  })
+
   it('should focus name input after adding an item', async () => {
     const user = userEvent.setup()
     mockItemsGet.mockResolvedValue([])

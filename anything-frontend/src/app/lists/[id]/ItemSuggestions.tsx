@@ -27,7 +27,8 @@ interface Props {
 }
 
 /**
- * The add box's dropdown. Tapping a row adds the item straight away with its
+ * The add box's dropdown. The first row may be what was typed (no
+ * `recommendationId`), offered exactly like a real suggestion. Tapping a row adds the item straight away with its
  * suggested quantity; the pencil fills the form instead so it can be adjusted
  * first. Every control acts on `mousedown` with `preventDefault`, so the name
  * input keeps focus — after a one-tap add the dropdown stays open on the
@@ -74,7 +75,7 @@ export function ItemSuggestions({
         const active = index === activeIndex;
         return (
           <li
-            key={suggestion.recommendationId}
+            key={suggestion.recommendationId ?? `typed-${suggestion.name}`}
             id={suggestionOptionId(index)}
             role="option"
             aria-selected={active}

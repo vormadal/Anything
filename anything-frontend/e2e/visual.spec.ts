@@ -2364,6 +2364,42 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     );
   });
 
+  test("shopping list - typed name as the top suggestion", async ({ page }) => {
+    await page.goto("/lists/1");
+    await new PageActions(page).click("Edit items");
+
+    // While the name box has focus, Unit and + collapse so the box takes the
+    // row, and what was typed sits on top of the matches as a suggestion.
+    // "oat" is not on the list, so the "Oat milk" match stays too.
+    await page.getByPlaceholder("Add an item...").fill("oat");
+    const options = page.getByRole("listbox", { name: "Item suggestions" }).getByRole("option");
+    await expect(options.first().getByRole("button", { name: "Add oat" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add Oat milk" })).toBeVisible();
+    await expect(page.getByPlaceholder("Unit")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Add item" })).toBeHidden();
+
+    await expect(page).toHaveScreenshot(
+      "list-detail-typed-suggestion-compact.png",
+      screenshotOptions
+    );
+  });
+
+  test("shopping list - pencil brings back Unit and add button", async ({ page }) => {
+    await page.goto("/lists/1");
+    await new PageActions(page).click("Edit items");
+
+    await page.getByPlaceholder("Add an item...").fill("oat");
+    await page.getByRole("button", { name: "Adjust Oat milk before adding" }).click();
+    await expect(page.getByPlaceholder("Qty")).toBeFocused();
+    await expect(page.getByPlaceholder("Unit")).toHaveValue("L");
+    await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+
+    await expect(page).toHaveScreenshot(
+      "list-detail-add-row-expanded.png",
+      screenshotOptions
+    );
+  });
+
   test("shopping list - typed item already on the list", async ({ page }) => {
     await page.goto("/lists/1");
     await new PageActions(page).click("Edit items");
@@ -2405,7 +2441,7 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     // Adding an item while offline queues it in the outbox and renders it
     // immediately (optimistic update) with a pending-sync indicator.
     await page.getByPlaceholder("Add an item...").fill("Offline Item");
-    await page.getByRole("button", { name: "Add item" }).click();
+    await page.getByPlaceholder("Add an item...").press("Enter");
     await page.getByText("Offline Item").waitFor();
     await page.waitForSelector('[aria-label="Pending sync"]');
 
