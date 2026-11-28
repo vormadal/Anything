@@ -398,7 +398,12 @@ often the item was added to **that list** in the last 3 months, plus the most co
 to maintain; hand-deleted items are hard-deleted and deliberately never counted. A blank query
 returns the most-added items not on the list ("usuals"), which `ShoppingListEditMode` shows as soon
 as the box is focused; tapping a row adds it immediately (`ItemSuggestions.tsx`, pencil = fill the
-form instead). The older `/api/shopping-list-recommendations/search` still backs the recipe
+form instead). While the name box has focus, Unit and the + button collapse (`inert` +
+`invisible`) so the name takes the row, and what was typed is the top row (`Add “…”`, no
+`recommendationId`) unless it is already on the list or matches a suggestion; focusing Qty or the
+pencil brings Unit and + back. So an e2e test can't click "Add item" straight after filling the
+name — press Enter in the box instead. (`max-w-0` + `opacity-0` alone still counts as visible to
+Playwright, which is why the collapsed state also sets `invisible`.) The older `/api/shopping-list-recommendations/search` still backs the recipe
 ingredient autocomplete. No per-household window setting exists on purpose — add one only if asked.
 There is deliberately **no cache** in front of it: a 12-hour `IMemoryCache` of the usage history was
 tried and removed — the cached query is one list's quarter of rows on an indexed FK, while the

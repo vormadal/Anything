@@ -28,8 +28,9 @@ interface Props {
 
 /**
  * The add box's dropdown. The first row may be what was typed (no
- * `recommendationId`), offered exactly like a real suggestion. Tapping a row adds the item straight away with its
- * suggested quantity; the pencil fills the form instead so it can be adjusted
+ * `recommendationId`), shown as 'Add “…”' with a plus so a brand-new item is
+ * told apart from a real suggestion. Tapping a row adds the item straight away
+ * with its suggested quantity; the pencil fills the form instead so it can be adjusted
  * first. Every control acts on `mousedown` with `preventDefault`, so the name
  * input keeps focus — after a one-tap add the dropdown stays open on the
  * list's usuals, ready for the next one.
