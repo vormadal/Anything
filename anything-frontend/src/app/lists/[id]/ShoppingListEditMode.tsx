@@ -26,6 +26,14 @@ const ADD_FAILED_MESSAGE = "Failed to add item. Please try again.";
 const sameName = (a?: string | null, b?: string | null) =>
   (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 
+const parseAmount = (value: string): number | null => {
+  const parsed = Number.parseFloat(value);
+  return !Number.isNaN(parsed) && parsed > 0 ? parsed : null;
+};
+
+const COLLAPSIBLE_TRANSITION =
+  "transition-[max-width,opacity,padding,visibility] duration-200 ease-out motion-reduce:transition-none";
+
 interface Props {
   listId: number;
 }
@@ -43,10 +51,15 @@ export function ShoppingListEditMode({ listId }: Props) {
     unit: string;
   } | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  // While the name box has focus it takes the row: Unit and the + button
+  // collapse, and what was typed is offered as the top suggestion instead.
+  // Focusing Qty (or the pencil, which focuses Qty) brings them back.
+  const [nameFocused, setNameFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const cancelEditRef = useRef(false);
+  const closeSuggestionsTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const itemsQuery = useShoppingListItems(listId);
   const { data: items } = itemsQuery;
@@ -65,7 +78,7 @@ export function ShoppingListEditMode({ listId }: Props) {
   // Until the debounce catches up with the first keystroke the query is still
   // the blank one; its usuals aren't matches for what was typed.
   const awaitingTypedQuery = newItemName.trim() !== "" && debouncedName.trim() === "";
-  const suggestions = awaitingTypedQuery
+  const matches = awaitingTypedQuery
     ? []
     : (suggestionResults ?? []).filter(
         (s) => s.name && !items?.some((i) => sameName(i.name, s.name))
@@ -73,12 +86,19 @@ export function ShoppingListEditMode({ listId }: Props) {
   const existingMatch = newItemName.trim()
     ? items?.find((i) => sameName(i.name, newItemName))
     : undefined;
+  // What was typed, as an ordinary suggestion row on top — so the one-tap add
+  // and the pencil work for a brand-new item too. Left out when the name is
+  // already on the list, or when a real suggestion carries the same name.
+  const typedSuggestion: ItemSuggestionResponse | null =
+    newItemName.trim() && !existingMatch && !matches.some((s) => sameName(s.name, newItemName))
+      ? {
+          name: newItemName.trim(),
+          suggestedAmount: parseAmount(newItemAmount),
+          suggestedUnit: newItemUnit.trim() || null,
+        }
+      : null;
+  const suggestions = typedSuggestion ? [typedSuggestion, ...matches] : matches;
   const dropdownOpen = showSuggestions && (suggestions.length > 0 || !!existingMatch);
-
-  const parseAmount = (value: string): number | null => {
-    const parsed = parseFloat(value);
-    return !isNaN(parsed) && parsed > 0 ? parsed : null;
-  };
 
   const formatAmount = (amount: number | null | undefined): string => {
     if (amount == null) return "";
@@ -198,8 +218,8 @@ export function ShoppingListEditMode({ listId }: Props) {
   return (
     <>
       <form onSubmit={handleAddItem} className="mb-4">
-        <div className="flex gap-1 items-center">
-          <div className="relative flex-1">
+        <div className="flex items-center">
+          <div className="relative flex-1 min-w-0">
             <input
               ref={inputRef}
               type="text"
@@ -210,10 +230,19 @@ export function ShoppingListEditMode({ listId }: Props) {
                 setActiveIndex(-1);
               }}
               onKeyDown={handleNameKeyDown}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() =>
-                setTimeout(() => setShowSuggestions(false), SUGGESTION_CLOSE_DELAY_MS)
-              }
+              onFocus={() => {
+                // A refocus inside the close delay must not be closed by the blur's timer.
+                clearTimeout(closeSuggestionsTimer.current);
+                setNameFocused(true);
+                setShowSuggestions(true);
+              }}
+              onBlur={() => {
+                setNameFocused(false);
+                closeSuggestionsTimer.current = setTimeout(
+                  () => setShowSuggestions(false),
+                  SUGGESTION_CLOSE_DELAY_MS
+                );
+              }}
               role="combobox"
               aria-expanded={dropdownOpen}
               aria-controls={ITEM_SUGGESTIONS_LISTBOX_ID}
@@ -245,22 +274,29 @@ export function ShoppingListEditMode({ listId }: Props) {
             placeholder="Qty"
             min="0"
             step="any"
-            className="w-16 px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            className="ml-1 w-16 shrink-0 px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
           />
-          <input
-            type="text"
-            value={newItemUnit}
-            onChange={(e) => setNewItemUnit(e.target.value)}
-            placeholder="Unit"
-            list="unit-options"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="w-16 px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          />
-          <Button type="submit" size="icon" disabled={addItem.isPending} aria-label="Add item">
-            <Plus className="h-4 w-4" />
-          </Button>
+          <div
+            inert={nameFocused}
+            className={`flex shrink-0 items-center gap-1 overflow-hidden py-1 -my-1 ${COLLAPSIBLE_TRANSITION} ${
+              nameFocused ? "invisible max-w-0 opacity-0 pl-0" : "visible max-w-32 opacity-100 pl-1"
+            }`}
+          >
+            <input
+              type="text"
+              value={newItemUnit}
+              onChange={(e) => setNewItemUnit(e.target.value)}
+              placeholder="Unit"
+              list="unit-options"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="w-20 px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+            />
+            <Button type="submit" size="icon" disabled={addItem.isPending} aria-label="Add item">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </form>
 

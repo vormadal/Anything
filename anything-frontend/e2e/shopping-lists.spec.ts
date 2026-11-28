@@ -33,7 +33,7 @@ test("create shopping list, add items, and complete it", async ({ page }) => {
 
     // Add first item and wait for the form to clear (confirms the API call completed)
     await page.getByPlaceholder("Add an item...").fill("Milk");
-    await page.getByRole("button", { name: "Add item" }).click();
+    await page.getByPlaceholder("Add an item...").press("Enter");
     await expect(page.getByPlaceholder("Add an item...")).toHaveValue("");
 
     // Add second item with amount and unit
@@ -45,7 +45,7 @@ test("create shopping list, add items, and complete it", async ({ page }) => {
 
     // Add third item
     await page.getByPlaceholder("Add an item...").fill("Eggs");
-    await page.getByRole("button", { name: "Add item" }).click();
+    await page.getByPlaceholder("Add an item...").press("Enter");
     await expect(page.getByPlaceholder("Add an item...")).toHaveValue("");
 
     // Navigate to the same URL without ?edit=true to return to view mode

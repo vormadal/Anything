@@ -31,7 +31,7 @@ test("shopping list item added while offline syncs once back online", async ({
     await expect(page.getByText(/you're offline/i)).toBeVisible();
 
     await page.getByPlaceholder("Add an item...").fill(itemName);
-    await page.getByRole("button", { name: "Add item" }).click();
+    await page.getByPlaceholder("Add an item...").press("Enter");
 
     // Optimistic update renders the item immediately, with a pending-sync
     // indicator, even while offline (no network request was made).
@@ -80,7 +80,7 @@ test("shopping list item checked off while offline syncs once back online", asyn
     // Add the item while online so it has a real server-assigned id.
     await new PageActions(page).click("Edit items");
     await page.getByPlaceholder("Add an item...").fill(itemName);
-    await page.getByRole("button", { name: "Add item" }).click();
+    await page.getByPlaceholder("Add an item...").press("Enter");
     await expect(page.getByPlaceholder("Add an item...")).toHaveValue("");
 
     // Return to view mode to check it off. Leaving edit mode is a full-page
