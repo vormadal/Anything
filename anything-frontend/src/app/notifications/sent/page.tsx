@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { PageTitle } from "@/components/PageTitle";
 import { LoadErrorState } from "@/components/LoadErrorState";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import {
   useSentNotifications,
   type SentNotificationResponse,
@@ -50,15 +48,10 @@ function SentRow({ sent }: { sent: SentNotificationResponse }) {
  * sent, and the endpoint returns nothing but their own history either way.
  */
 export default function SentNotificationsPage() {
-  const { setLeftAction } = useHeaderActions();
   const sentQuery = useSentNotifications();
   const { data: sent, isLoading } = sentQuery;
   const failure = loadFailure(sentQuery);
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: "/notifications" });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   return (
     <div className="container mx-auto max-w-2xl space-y-4 px-4 py-4">

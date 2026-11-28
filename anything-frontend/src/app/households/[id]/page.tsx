@@ -63,7 +63,7 @@ export default function HouseholdDetailPage() {
   const removeMember = useRemoveHouseholdMember();
   const updateMemberRole = useUpdateHouseholdMemberRole();
   const router = useRouter();
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
   const isOnline = useOnlineStatus();
 
   const [showRename, setShowRename] = useState(false);
@@ -77,7 +77,6 @@ export default function HouseholdDetailPage() {
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: "/households" });
     if (household && canManage) {
       setHeaderActions(
         <HeaderMenu
@@ -97,9 +96,8 @@ export default function HouseholdDetailPage() {
     }
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
-  }, [setHeaderActions, setLeftAction, household, canManage, isOnline]);
+  }, [setHeaderActions, household, canManage, isOnline]);
 
   const handleRename = async (e: React.FormEvent) => {
     e.preventDefault();

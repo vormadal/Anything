@@ -29,7 +29,7 @@ export default function TemplateDetailPage() {
   const householdId = typeof params.id === "string" ? params.id : "";
   const templateId = Number(params.templateId);
   const { getHouseholdRole, isLoading: householdsLoading } = useHouseholdContext();
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
 
   const { data: template } = useShoppingList(templateId);
   const deleteList = useDeleteShoppingList();
@@ -55,7 +55,6 @@ export default function TemplateDetailPage() {
   });
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: templatesHref });
     setHeaderActions(
       <div className="flex items-center gap-1 ml-auto">
         <DropdownMenu>
@@ -82,9 +81,8 @@ export default function TemplateDetailPage() {
     );
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
-  }, [setHeaderActions, setLeftAction, templatesHref]);
+  }, [setHeaderActions, templatesHref]);
 
   if (
     user &&

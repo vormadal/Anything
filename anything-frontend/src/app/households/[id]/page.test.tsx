@@ -93,11 +93,6 @@ describe('HouseholdDetailPage', () => {
     mockGetHouseholdRole.mockReturnValue('Owner')
   })
 
-  it('renders back button', () => {
-    render(<HouseholdDetailPage />)
-    expect(screen.getByRole('button', { name: /go back/i })).toBeInTheDocument()
-  })
-
   it('renders household name', async () => {
     render(<HouseholdDetailPage />)
     await waitFor(() => {

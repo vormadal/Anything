@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { usePageActions } from "@/hooks/usePageActions";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -28,7 +27,6 @@ import type { RenovationMaterialResponse } from "@/lib/api-client/models/index";
 import { cn } from "@/lib/utils";
 
 const NEW_MATERIAL = "new" as const;
-const MATERIALS_BACK_HREF = "/renovation";
 const CHIP_BASE_CLASS = "h-11 shrink-0 rounded-full border px-4 text-sm whitespace-nowrap";
 
 /** Which row is open: a saved material's id, the new-material form, or nothing. */
@@ -39,7 +37,6 @@ export default function RenovationMaterialsPage() {
   const createMaterial = useCreateRenovationMaterial();
   const updateMaterial = useUpdateRenovationMaterial();
   const deleteMaterial = useDeleteRenovationMaterial();
-  const { setLeftAction } = useHeaderActions();
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL_CATEGORIES);
@@ -57,10 +54,6 @@ export default function RenovationMaterialsPage() {
     [materials, query, activeCategory],
   );
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: MATERIALS_BACK_HREF });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   usePageActions([{ label: "New material", icon: Plus, onSelect: () => setOpenRow(NEW_MATERIAL) }]);
 

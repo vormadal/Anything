@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { useHeaderActions, type PageAction } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { usePageActions } from "@/hooks/usePageActions";
-import { LayoutList, Trash2, MoreVertical, SquarePen, ShoppingCart, ListChecks, LayoutTemplate, PackagePlus } from "lucide-react";
+import { Check, LayoutList, Trash2, MoreVertical, SquarePen, ShoppingCart, ListChecks, LayoutTemplate, PackagePlus } from "lucide-react";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { ShoppingListView } from "@/app/shopping-lists/[id]/ShoppingListView";
 import { ShoppingListEditMode } from "@/app/shopping-lists/[id]/ShoppingListEditMode";
@@ -40,7 +40,7 @@ export default function ListDetailPage() {
     setPrevEditParam(editParam);
     setIsEditMode(editParam);
   }
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
   const isOnline = useOnlineStatus();
 
   const handleDeleteListRef = useRef<() => void>(() => undefined);
@@ -100,7 +100,6 @@ export default function ListDetailPage() {
   });
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: "/lists" });
     setHeaderActions(
       <div className="flex items-center gap-1 ml-auto">
         <DropdownMenu>
@@ -159,10 +158,9 @@ export default function ListDetailPage() {
     );
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGeneral, isOnline, listId, !!sourceTemplate, setHeaderActions, setLeftAction]);
+  }, [isGeneral, isOnline, listId, !!sourceTemplate, setHeaderActions]);
 
   // Set when edit mode was entered from the view on this page, so leaving it can
   // pop that history entry instead of stacking a second copy of the view.
@@ -186,14 +184,11 @@ export default function ListDetailPage() {
     }
   };
 
-  const editModeActions = isGeneral
-    ? []
-    : [{ label: "Go shopping", icon: ShoppingCart, onSelect: leaveEditMode }];
-
+  // Every list type leaves edit mode the same way, so the button reads the same.
   let pageActions: PageAction[] = [];
   if (!listLoad.failed) {
     pageActions = isEditMode
-      ? editModeActions
+      ? [{ label: "Done", icon: Check, onSelect: leaveEditMode }]
       : [{ label: "Edit items", icon: LayoutList, onSelect: enterEditMode }];
   }
   usePageActions(pageActions);

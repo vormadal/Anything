@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   useFoodPlanSettings,
   useUpdateFoodPlanSettings,
@@ -12,7 +12,6 @@ import {
   type SeasonalTagRuleResponse,
 } from "@/hooks/useFoodPlans";
 import type { FoodPlanSettings } from "@/lib/api-client/models/index";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { toast } from "sonner";
 import { X } from "lucide-react";
@@ -460,12 +459,7 @@ function SeasonalTagsSection() {
 
 export default function FoodPlanSettingsPage() {
   const { data: settings, isLoading } = useFoodPlanSettings();
-  const { setLeftAction } = useHeaderActions();
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: "/food-plans" });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   if (isLoading) {
     return (

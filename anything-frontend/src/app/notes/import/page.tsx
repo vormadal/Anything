@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/PageTitle";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useCreateNote, useUploadNoteImage } from "@/hooks/useNotes";
 import { serializeNoteDocument } from "@/lib/notes/noteDocument";
@@ -41,15 +40,10 @@ export default function ImportNotesPage() {
   const [outcomes, setOutcomes] = useState<ImportOutcome[]>([]);
   const router = useRouter();
   const isOnline = useOnlineStatus();
-  const { setLeftAction } = useHeaderActions();
 
   const uploadImage = useUploadNoteImage();
   const createNote = useCreateNote();
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: NOTES_PATH });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return;

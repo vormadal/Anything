@@ -8,8 +8,6 @@ import { canManageHousehold } from "@/lib/roles";
 import { useHouseholdContext } from "@/context/HouseholdContext";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Tags, ArrowDownUp } from "lucide-react";
-import { useEffect } from "react";
-import { useHeaderActions } from "@/context/PageActionsContext";
 
 type TabId = "tags" | "import-export";
 
@@ -29,17 +27,10 @@ export default function RecipeTagsPage() {
   const searchParams = useSearchParams();
   const householdId = typeof params.id === "string" ? params.id : "";
   const { getHouseholdRole, isLoading: householdsLoading } = useHouseholdContext();
-  const { setLeftAction } = useHeaderActions();
 
   const activeTab = toTabId(searchParams.get("tab"));
   const basePath = `/households/${householdId}/recipes/tags`;
 
-  useEffect(() => {
-    if (householdId) {
-      setLeftAction({ type: "back", href: `/households/${householdId}` });
-    }
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction, householdId]);
 
   if (
     user &&

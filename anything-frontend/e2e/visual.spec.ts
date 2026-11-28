@@ -2219,6 +2219,8 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     await page.goto("/lists/1");
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("button", { name: "Page actions" })).toBeVisible();
+    // A section's detail page keeps the burger; only deeper pages get a back arrow.
+    await expect(page.getByRole("button", { name: /Open menu/ })).toBeVisible();
     await expect(page).toHaveScreenshot(
       "list-detail.png",
       screenshotOptions
@@ -2288,6 +2290,7 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     await page.goto("/lists/3");
     await new PageActions(page).click("Edit items");
     await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
     await expect(page).toHaveScreenshot(
       "list-detail-general-edit-ordering.png",
       screenshotOptions
@@ -2314,15 +2317,15 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     );
   });
 
-  test("shopping list - edit mode go shopping button", async ({ page }) => {
+  test("shopping list - edit mode done button", async ({ page }) => {
     await page.goto("/lists/1");
     await new PageActions(page).click("Edit items");
     await page.waitForLoadState("networkidle");
     // Blur the auto-focused add box so the usuals dropdown doesn't cover the list.
     await page.getByPlaceholder("Add an item...").blur();
-    await expect(page.getByRole("button", { name: "Go shopping" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
     await expect(page).toHaveScreenshot(
-      "list-detail-edit-go-shopping.png",
+      "list-detail-edit-done.png",
       screenshotOptions
     );
   });
@@ -2515,6 +2518,7 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     await page.goto("/bills/5/edit");
     await page.waitForLoadState("networkidle");
     await expect(page.locator("#edit-bill-name")).toHaveValue("Electricity");
+    await expect(page.getByRole("button", { name: "Go back" })).toBeVisible();
     await expect(page).toHaveScreenshot("bill-edit.png", screenshotOptions);
   });
 

@@ -92,7 +92,7 @@ function NotificationRow({
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
   const { currentHouseholdRole } = useHouseholdContext();
   const { data: notifications, isLoading, error } = useNotifications();
   const markRead = useMarkNotificationRead();
@@ -102,10 +102,6 @@ export default function NotificationsPage() {
 
   const isManager = canManageHousehold(currentHouseholdRole);
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: "/" });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   useEffect(() => {
     // Sent history is manager-only because only a manager can send. The

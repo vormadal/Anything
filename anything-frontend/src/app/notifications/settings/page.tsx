@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
 import { PageTitle } from "@/components/PageTitle";
 import { PushNotificationCard } from "@/components/PushNotificationCard";
 import { Switch } from "@/components/ui/switch";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
@@ -17,16 +15,11 @@ import {
 } from "@/lib/notifications";
 
 export default function NotificationSettingsPage() {
-  const { setLeftAction } = useHeaderActions();
   const { data: preferences, isLoading, error } = useNotificationPreferences();
   const updatePreferences = useUpdateNotificationPreferences();
   const isOnline = useOnlineStatus();
   const { status: pushStatus } = usePushSubscription();
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: "/notifications" });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   // The update is partial in both dimensions, so one toggle sends one category
   // with one switch. No local mirror of the list is needed: React Query

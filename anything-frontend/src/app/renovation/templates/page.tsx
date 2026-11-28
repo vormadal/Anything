@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageTitle } from "@/components/PageTitle";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { TemplateEditor } from "@/components/renovation/templates/TemplateEditor";
 import { NewRoomTypeDialog } from "@/components/renovation/templates/NewRoomTypeDialog";
 import { deriveSlug } from "@/components/renovation/templates/templateModel";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { useHouseholdContext } from "@/context/HouseholdContext";
 import { loadFailure } from "@/lib/queryState";
 import { canManageHousehold } from "@/lib/roles";
@@ -15,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { useRenovationMaterials, useRenovationRoomTemplates } from "@/hooks/useRenovation";
 import type { RenovationRoomTemplateResponse } from "@/lib/api-client/models/index";
 
-const TEMPLATES_BACK_HREF = "/renovation";
 const CHIP_BASE_CLASS = "flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm whitespace-nowrap";
 const CHIP_IDLE_CLASS = "border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white";
 const CHIP_ACTIVE_CLASS = "border-gray-900 bg-gray-900 text-white dark:border-white dark:bg-white dark:text-gray-900";
@@ -33,7 +31,6 @@ export default function RenovationTemplatesPage() {
   const materialsQuery = useRenovationMaterials();
   const { currentHouseholdRole } = useHouseholdContext();
   const canManage = canManageHousehold(currentHouseholdRole);
-  const { setLeftAction } = useHeaderActions();
 
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftRoomType | null>(null);
@@ -48,10 +45,6 @@ export default function RenovationTemplatesPage() {
   const activeType = draft?.roomType ?? savedSelection?.roomType ?? "";
   const activeLabel = activeTemplate?.label ?? draft?.label ?? "";
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: TEMPLATES_BACK_HREF });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   const pick = (roomType: string) => {
     setDraft(null);

@@ -3,8 +3,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 
-type LeftAction = { type: "menu" } | { type: "back"; href: string };
-
 /**
  * One entry in the page's floating action button (bottom right).
  *
@@ -32,12 +30,10 @@ export type PageAction = {
 type PageActionsContextType = {
   headerActions: React.ReactNode;
   hideTitle: boolean;
-  leftAction: LeftAction;
   title: string;
   /** Every registered FAB action, merged across sources, primary ones first. */
   pageActions: PageAction[];
   setHeaderActions: (actions: React.ReactNode, hideTitle?: boolean) => void;
-  setLeftAction: (action: LeftAction) => void;
   setPageTitle: (title: string) => void;
   /**
    * Registers one source's FAB actions (`null` removes it). Several sources can
@@ -51,11 +47,9 @@ type PageActionsContextType = {
 const PageActionsContext = createContext<PageActionsContextType>({
   headerActions: null,
   hideTitle: false,
-  leftAction: { type: "menu" },
   title: "",
   pageActions: [],
   setHeaderActions: () => {},
-  setLeftAction: () => {},
   setPageTitle: () => {},
   registerPageActions: () => {},
 });
@@ -68,9 +62,6 @@ export function PageActionsProvider({
   const [headerActions, setHeaderActionsState] =
     useState<React.ReactNode>(null);
   const [hideTitle, setHideTitle] = useState(false);
-  const [leftAction, setLeftActionState] = useState<LeftAction>({
-    type: "menu",
-  });
   const [title, setTitleState] = useState("");
   const [sources, setSources] = useState<Record<string, PageAction[]>>({});
 
@@ -81,10 +72,6 @@ export function PageActionsProvider({
     },
     [],
   );
-
-  const setLeftAction = useCallback((action: LeftAction) => {
-    setLeftActionState(action);
-  }, []);
 
   const setPageTitle = useCallback((t: string) => {
     setTitleState(t);
@@ -115,11 +102,9 @@ export function PageActionsProvider({
       value={{
         headerActions,
         hideTitle,
-        leftAction,
         title,
         pageActions,
         setHeaderActions,
-        setLeftAction,
         setPageTitle,
         registerPageActions,
       }}

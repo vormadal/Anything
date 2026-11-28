@@ -124,10 +124,9 @@ export default function RecipeDetailPage() {
     }
   };
 
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: "/recipes" });
     setHeaderActions(
       isEditMode ? (
         <div className="flex items-center gap-1 ml-auto">
@@ -186,9 +185,8 @@ export default function RecipeDetailPage() {
     );
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
-  }, [isEditMode, recipe?.link, setHeaderActions, setLeftAction, isOnline]);
+  }, [isEditMode, recipe?.link, setHeaderActions, isOnline]);
 
   usePageActions(
     isEditMode

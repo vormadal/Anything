@@ -36,7 +36,7 @@ export default function ShoppingListDetailPage() {
     setPrevEditParam(editParam);
     setIsEditMode(editParam);
   }
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
 
   const handleDeleteListRef = useRef<() => void>(() => undefined);
   const openEditNameDialogRef = useRef<() => void>(() => undefined);
@@ -62,7 +62,6 @@ export default function ShoppingListDetailPage() {
   });
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: "/shopping-lists" });
     setHeaderActions(
       <div className="flex items-center gap-1 ml-auto">
         <DropdownMenu>
@@ -89,9 +88,8 @@ export default function ShoppingListDetailPage() {
     );
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
-  }, [setHeaderActions, setLeftAction]);
+  }, [setHeaderActions]);
 
   usePageActions(
     isEditMode

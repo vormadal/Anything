@@ -704,18 +704,6 @@ describe('ShoppingListDetailPage', () => {
     expect(eggsIndex).toBeLessThan(butterIndex)
   })
 
-  it('should navigate back to shopping lists when back button is clicked', async () => {
-    const user = userEvent.setup()
-    mockItemsGet.mockResolvedValue([])
-
-    render(<ShoppingListDetailPage />)
-
-    const backButton = screen.getByRole('button', { name: 'Go back' })
-    await user.click(backButton)
-
-    expect(mockPush).toHaveBeenCalledWith('/shopping-lists')
-  })
-
   it('should enter inline edit via keyboard in edit mode', async () => {
     const user = userEvent.setup()
     const mockItems = [{ id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 }]

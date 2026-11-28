@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageTitle } from "@/components/PageTitle";
 import { Button } from "@/components/ui/button";
@@ -8,7 +7,6 @@ import { useCurrentUser } from "@/hooks/useAuth";
 import { useSearchIndexOverview, useRebuildHouseholdSearchIndex } from "@/hooks/useSearch";
 import { canManageHousehold } from "@/lib/roles";
 import { useHouseholdContext } from "@/context/HouseholdContext";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { toast } from "sonner";
 import { Search, RefreshCw } from "lucide-react";
@@ -21,17 +19,10 @@ export default function HouseholdSearchIndexPage() {
   const routeHouseholdId = Number(householdId);
   const scopedHouseholdId = Number.isNaN(routeHouseholdId) ? undefined : routeHouseholdId;
   const { getHouseholdRole, isLoading: householdsLoading } = useHouseholdContext();
-  const { setLeftAction } = useHeaderActions();
   const { data: overview, isLoading } = useSearchIndexOverview(scopedHouseholdId);
   const rebuildIndex = useRebuildHouseholdSearchIndex(scopedHouseholdId);
   const isOnline = useOnlineStatus();
 
-  useEffect(() => {
-    if (householdId) {
-      setLeftAction({ type: "back", href: `/households/${householdId}` });
-    }
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction, householdId]);
 
   if (
     user &&

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import { EditListNameDialog } from "@/components/EditListNameDialog";
 import { CreateTemplateDialog } from "@/components/CreateTemplateDialog";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { useHouseholdContext } from "@/context/HouseholdContext";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -44,7 +43,6 @@ export default function TemplatesPage() {
   const params = useParams();
   const householdId = typeof params.id === "string" ? params.id : "";
   const { getHouseholdRole, isLoading: householdsLoading } = useHouseholdContext();
-  const { setLeftAction } = useHeaderActions();
   const isOnline = useOnlineStatus();
 
   const { data: templates, isLoading } = useShoppingListTemplates();
@@ -57,12 +55,6 @@ export default function TemplatesPage() {
   const [isCreating, setIsCreating] = useState(false);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (householdId) {
-      setLeftAction({ type: "back", href: `/households/${householdId}` });
-    }
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction, householdId]);
 
   usePageActions([
     {
