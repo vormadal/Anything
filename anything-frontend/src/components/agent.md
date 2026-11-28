@@ -26,6 +26,14 @@ Reusable UI components shared across multiple pages.
 - `button.test.tsx` is an example of a unit test for a UI primitive — follow that pattern when adding new ui/ components.
 - New components with distinct visual states (dialogs, multi-step flows) must be covered by a Playwright visual snapshot — see `.claude/rules/e2e.md` for the authoritative rule.
 
+## Header left control (burger vs back)
+
+Pages don't choose it — `AppLayout` derives it from the URL with `backHrefFor` (`@/lib/navigation`). The burger shows on every drawer destination and on a section's direct detail page (`/lists/12`, `/recipes/3`, `/inventory/boxes/5`); everything else — create/edit forms, settings, sub-pages of a detail — gets a back arrow. The arrow goes through `useSmartBack`, so the computed parent href is only the fallback when there's no in-app history.
+
+- **A new route needs no wiring** unless it breaks the rules: a new drawer section belongs in `MENU_PATHS` (and `MENU_DETAIL_PATTERNS` if its detail is `/<section>/<id>`), and a URL segment with no page of its own (`/renovation/1/rooms`) in `NON_PAGE_PATTERNS`, or the fallback href 404s. Add a case to `navigation.test.ts` either way.
+- **Don't reintroduce per-page `setLeftAction`.** It used to exist, and list/recipe/note detail pages showed a back arrow while bill/storage detail pages showed the burger.
+- **Edit modes need their own way out.** With the burger on `/lists/12`, the back arrow no longer exits `?edit=true`, so every list's edit mode registers a "Done" FAB action. A future in-page edit mode (recipes' `?edit=true` has a Cancel/Save in its header) must offer an exit the same way.
+
 ## Page actions (`FloatingActions`, `HeaderMenu`)
 
 Every page splits its actions in two places — never icon buttons in the header:
@@ -189,9 +197,9 @@ Two consequences worth knowing:
   *dynamic* — a selector matching it exactly (`{ name: "Open menu" }` in RTL)
   breaks as soon as something is unread.
 
-One thing the move gives up on purpose: pages that set a back arrow instead of
-the burger (`leftAction: "back"`) show no badge at all. Those are detail pages
-reached from somewhere that did show it.
+One thing the move gives up on purpose: pages that show a back arrow instead of
+the burger (see "Header left control" below) show no badge at all. Those are
+nested pages reached from somewhere that did show it.
 
 `SendNotificationDialog` is one of the legitimate `toast.success` cases under
 the toast rules: the sender is excluded from their own announcement, so nothing

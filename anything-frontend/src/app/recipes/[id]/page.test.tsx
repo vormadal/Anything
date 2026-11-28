@@ -123,12 +123,6 @@ describe('RecipeDetailPage', () => {
     mockRecipeDelete.mockResolvedValue(undefined)
   })
 
-  it('should render back button', () => {
-    render(<RecipeDetailPage />)
-
-    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument()
-  })
-
   it('should display loading state', () => {
     mockDetailsGet.mockImplementation(() => new Promise(() => { // Promise that never resolves to simulate loading state
     }))

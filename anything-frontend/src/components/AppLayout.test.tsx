@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { AppLayout } from "@/components/AppLayout";
 
 const mockPush = jest.fn();
+let mockPathname = "/";
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn() }),
-  usePathname: () => "/",
+  usePathname: () => mockPathname,
 }));
 
 jest.mock("@/hooks/useAuth", () => ({
@@ -15,7 +16,8 @@ jest.mock("@/hooks/useAuth", () => ({
 }));
 
 jest.mock("@/hooks/useOfflineSync", () => ({ useOfflineSync: () => {} }));
-jest.mock("@/hooks/useSmartBack", () => ({ useSmartBack: () => ({ navigateBack: jest.fn() }) }));
+const mockNavigateBack = jest.fn();
+jest.mock("@/hooks/useSmartBack", () => ({ useSmartBack: () => ({ navigateBack: mockNavigateBack }) }));
 jest.mock("@/hooks/useOnboardingTour", () => ({
   useOnboardingTour: () => ({
     open: false,
@@ -86,5 +88,32 @@ describe("AppLayout notification badge", () => {
     mockUnreadCount.mockReturnValue({ data: undefined });
     render(<AppLayout>content</AppLayout>);
     expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
+  });
+});
+
+// The left control is derived from the URL (see `backHrefFor`), not set by pages.
+describe("AppLayout left control", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUnreadCount.mockReturnValue({ data: 0 });
+  });
+  afterEach(() => {
+    mockPathname = "/";
+  });
+
+  it("shows the burger on a section's detail page", () => {
+    mockPathname = "/lists/12";
+    render(<AppLayout>content</AppLayout>);
+    expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Go back" })).not.toBeInTheDocument();
+  });
+
+  it("shows back on a nested page and falls back to its parent", async () => {
+    const user = userEvent.setup();
+    mockPathname = "/households/1/units";
+    render(<AppLayout>content</AppLayout>);
+    expect(screen.queryByRole("button", { name: /Open menu/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Go back" }));
+    expect(mockNavigateBack).toHaveBeenCalledWith("/households/1");
   });
 });

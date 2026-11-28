@@ -8,7 +8,7 @@ Next.js 15 App Router pages. Each subfolder maps 1:1 to a URL segment.
 - `error.tsx`, `global-error.tsx`, `not-found.tsx` — error boundary pages
 - `globals.css` — Tailwind base styles
 - Feature route folders (each typically has `page.tsx` + optionally `page.test.tsx` and page-local components):
-  - `bills/`, `food-plans/`, `households/`, `inventory/`, `lists/`, `notes/`, `notifications/`, `recipes/`, `shopping-lists/`
+  - `bills/`, `food-plans/`, `households/`, `inventory/`, `lists/`, `notes/`, `notifications/`, `recipes/` (`/shopping-lists` and `/shopping-lists/:id` are only redirects to `/lists` in `next.config.ts`; the shopping view/edit components live in `lists/[id]/`)
   - `admin/` — invite management, recipe tags, suggestion categories
   - `login/`, `register/`, `profile/` — auth and user pages
 - Dynamic segments use `[id]/` subfolders with `page.tsx` (detail). Prefer an in-place edit mode toggled by a `?edit=true` query param on the same route (see `lists/[id]/page.tsx`, `recipes/[id]/page.tsx`) over a separate `[id]/edit/page.tsx`; `bills/[id]/edit/page.tsx` is a legacy exception for a single-entity form, not a list-item, and is not the pattern to copy for new dynamic routes.

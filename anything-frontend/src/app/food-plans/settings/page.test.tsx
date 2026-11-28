@@ -181,12 +181,6 @@ describe('FoodPlanSettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Save Settings' })).toBeDisabled()
   })
 
-  it('should set the left action to back on mount', () => {
-    render(<FoodPlanSettingsPage />)
-
-    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument()
-  })
-
   // ------- Suggestion tuning -------
 
   it('should render tuning fields with values from settings', async () => {

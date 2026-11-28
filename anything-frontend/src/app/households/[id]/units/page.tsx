@@ -19,8 +19,7 @@ import { useHouseholdContext } from "@/context/HouseholdContext";
 import { toast } from "sonner";
 import { useRouter, useParams } from "next/navigation";
 import { X, Pencil, Plus, Search, Download, Upload, Sparkles } from "lucide-react";
-import { useState, useMemo, useRef, useEffect } from "react";
-import { useHeaderActions } from "@/context/PageActionsContext";
+import { useState, useMemo, useRef } from "react";
 import { fuzzyRank } from "@/lib/fuzzy";
 
 type UnitRowProps = {
@@ -104,7 +103,6 @@ export default function UnitsPage() {
   const params = useParams();
   const householdId = typeof params.id === "string" ? params.id : "";
   const { getHouseholdRole, isLoading: householdsLoading } = useHouseholdContext();
-  const { setLeftAction } = useHeaderActions();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -122,12 +120,6 @@ export default function UnitsPage() {
   const exportUnits = useExportUnits();
   const importUnits = useImportUnits();
 
-  useEffect(() => {
-    if (householdId) {
-      setLeftAction({ type: "back", href: `/households/${householdId}` });
-    }
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction, householdId]);
 
   const filteredList = useMemo(
     () => fuzzyRank(units ?? [], searchQuery, (u) => u.name ?? ""),

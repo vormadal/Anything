@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageTitle } from "@/components/PageTitle";
@@ -12,7 +12,6 @@ import { RoomStats } from "@/components/renovation/room/RoomStats";
 import { RoomDialogs } from "@/components/renovation/room/RoomDialogs";
 import type { RoomDialogState } from "@/components/renovation/room/roomDisplay";
 import { useRenovationProject } from "@/hooks/useRenovation";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { loadFailure } from "@/lib/queryState";
 import { formatOneDecimal, formatQty } from "@/lib/renovation";
 
@@ -28,15 +27,10 @@ export default function RenovationRoomPage() {
   const params = useParams();
   const projectId = Number(params.id);
   const roomId = Number(params.roomId);
-  const { setLeftAction } = useHeaderActions();
   const projectQuery = useRenovationProject(projectId);
   const load = loadFailure(projectQuery);
   const [dialog, setDialog] = useState<RoomDialogState | null>(null);
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: `/renovation/${projectId}` });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction, projectId]);
 
   const room = projectQuery.data?.rooms?.find((candidate) => candidate.id === roomId);
 

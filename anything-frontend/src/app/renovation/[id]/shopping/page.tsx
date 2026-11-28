@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { ConfirmDeleteDialog } from "@/components/inventory/ConfirmDeleteDialog";
@@ -51,7 +50,6 @@ export default function RenovationShoppingPage() {
   const createPurchase = useCreateRenovationPurchase(projectId);
   const deletePurchase = useDeleteRenovationPurchase(projectId);
   const addToInventory = useAddRenovationLineToInventory(projectId);
-  const { setLeftAction } = useHeaderActions();
 
   // `null` means the user hasn't touched the selection yet, so the `?line=` preselect applies.
   const [picked, setPicked] = useState<Set<string> | null>(null);
@@ -59,10 +57,6 @@ export default function RenovationShoppingPage() {
   const [inventoryTarget, setInventoryTarget] = useState<InventoryTarget | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: `/renovation/${projectId}` });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction, projectId]);
 
   const grouped = useMemo(
     () => (projectQuery.data ? groupToBuy(projectQuery.data) : NOTHING_TO_BUY),

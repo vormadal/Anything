@@ -6,10 +6,9 @@ import {
   useImportRecipe,
   useParseRecipeFromUrl,
 } from "@/hooks/useRecipes";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { useHeaderActions } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { Clock } from "lucide-react";
 import { PhotoImport } from "./PhotoImport";
@@ -37,13 +36,8 @@ export default function NewRecipePage() {
   const importRecipe = useImportRecipe();
   const parseFromUrl = useParseRecipeFromUrl();
   const router = useRouter();
-  const { setLeftAction } = useHeaderActions();
   const isOnline = useOnlineStatus();
 
-  useEffect(() => {
-    setLeftAction({ type: "back", href: "/recipes" });
-    return () => setLeftAction({ type: "menu" });
-  }, [setLeftAction]);
 
   const handleParse = async (e: React.FormEvent) => {
     e.preventDefault();

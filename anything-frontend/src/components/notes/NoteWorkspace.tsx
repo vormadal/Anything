@@ -60,7 +60,7 @@ export function NoteWorkspace({
   onDelete,
   onCreated,
 }: NoteWorkspaceProps) {
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
   const [renameOpen, setRenameOpen] = useState(false);
 
   const { title, status, setDocument, renameTitle } = useNoteAutosave({
@@ -98,7 +98,6 @@ export function NoteWorkspace({
   }, []);
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: NOTES_PATH });
     setHeaderActions(
       <div className="ml-auto flex items-center gap-1">
         {!readOnly && <NoteSaveIndicator status={status} />}
@@ -138,9 +137,8 @@ export function NoteWorkspace({
 
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
-  }, [canDelete, handlePrint, readOnly, status, setHeaderActions, setLeftAction]);
+  }, [canDelete, handlePrint, readOnly, status, setHeaderActions]);
 
   return (
     // `grow` against AppLayout's column: the note gets every pixel the header

@@ -30,7 +30,7 @@ jest.mock("@/app/lists/[id]/GeneralChecklistEditMode", () => ({
     <div data-testid="general-edit">general {listId}</div>
   ),
 }));
-jest.mock("@/app/shopping-lists/[id]/ShoppingListEditMode", () => ({
+jest.mock("@/app/lists/[id]/ShoppingListEditMode", () => ({
   ShoppingListEditMode: ({ listId }: { listId: number }) => (
     <div data-testid="shopping-edit">shopping {listId}</div>
   ),

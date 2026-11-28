@@ -49,6 +49,7 @@ import { OnboardingTourDialog } from "@/components/OnboardingTourDialog";
 import { NotificationBadge } from "@/components/NotificationBadge";
 import { useUnreadNotificationCount } from "@/hooks/useNotifications";
 import { KIND_TEXT, ROUTE_KIND } from "@/lib/kinds";
+import { backHrefFor } from "@/lib/navigation";
 
 const PUBLIC_PATHS = ["/login", "/register", "/shared"];
 
@@ -111,7 +112,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const isAuthenticated = useIsAuthenticated();
-  const { headerActions, hideTitle, leftAction, title, pageActions } = useHeaderActions();
+  const { headerActions, hideTitle, title, pageActions } = useHeaderActions();
   const { data: unreadCount } = useUnreadNotificationCount();
   const unread = unreadCount ?? 0;
   const { navigateBack } = useSmartBack();
@@ -139,6 +140,8 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
     router.push("/login");
   };
 
+  const backHref = backHrefFor(pathname);
+
   const isActive = (path: string) =>
     pathname === path || (path !== "/" && pathname.startsWith(path));
 
@@ -149,11 +152,11 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 print:block print:bg-none">
       <header className="app-header sticky top-0 z-40 border-b print:hidden">
         <div className="flex items-center h-14 px-4">
-          {leftAction.type === "back" ? (
+          {backHref ? (
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigateBack(leftAction.href)}
+              onClick={() => navigateBack(backHref)}
               aria-label="Go back"
             >
               <ArrowLeft className="h-5 w-5" />

@@ -14,13 +14,13 @@ import { EditListNameDialog } from "@/components/EditListNameDialog";
 import { AddItemsToTemplateDialog } from "@/components/AddItemsToTemplateDialog";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { useHeaderActions } from "@/context/PageActionsContext";
+import { useHeaderActions, type PageAction } from "@/context/PageActionsContext";
 import { PageTitle } from "@/components/PageTitle";
 import { usePageActions } from "@/hooks/usePageActions";
-import { LayoutList, Trash2, MoreVertical, SquarePen, ShoppingCart, ListChecks, LayoutTemplate, PackagePlus } from "lucide-react";
+import { Check, LayoutList, Trash2, MoreVertical, SquarePen, ShoppingCart, ListChecks, LayoutTemplate, PackagePlus } from "lucide-react";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
-import { ShoppingListView } from "@/app/shopping-lists/[id]/ShoppingListView";
-import { ShoppingListEditMode } from "@/app/shopping-lists/[id]/ShoppingListEditMode";
+import { ShoppingListView } from "./ShoppingListView";
+import { ShoppingListEditMode } from "./ShoppingListEditMode";
 import { GeneralChecklistView } from "./GeneralChecklistView";
 import { GeneralChecklistEditMode } from "./GeneralChecklistEditMode";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -40,7 +40,7 @@ export default function ListDetailPage() {
     setPrevEditParam(editParam);
     setIsEditMode(editParam);
   }
-  const { setHeaderActions, setLeftAction } = useHeaderActions();
+  const { setHeaderActions } = useHeaderActions();
   const isOnline = useOnlineStatus();
 
   const handleDeleteListRef = useRef<() => void>(() => undefined);
@@ -100,7 +100,6 @@ export default function ListDetailPage() {
   });
 
   useEffect(() => {
-    setLeftAction({ type: "back", href: "/lists" });
     setHeaderActions(
       <div className="flex items-center gap-1 ml-auto">
         <DropdownMenu>
@@ -159,22 +158,40 @@ export default function ListDetailPage() {
     );
     return () => {
       setHeaderActions(null);
-      setLeftAction({ type: "menu" });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGeneral, isOnline, listId, !!sourceTemplate, setHeaderActions, setLeftAction]);
+  }, [isGeneral, isOnline, listId, !!sourceTemplate, setHeaderActions]);
 
-  usePageActions(
-    isEditMode || listLoad.failed
-      ? []
-      : [
-          {
-            label: "Edit items",
-            icon: LayoutList,
-            onSelect: () => { setIsEditMode(true); router.push("?edit=true"); },
-          },
-        ]
-  );
+  // Set when edit mode was entered from the view on this page, so leaving it can
+  // pop that history entry instead of stacking a second copy of the view.
+  const enteredEditHereRef = useRef(false);
+
+  const enterEditMode = () => {
+    enteredEditHereRef.current = true;
+    setIsEditMode(true);
+    router.push("?edit=true");
+  };
+
+  const leaveEditMode = () => {
+    setIsEditMode(false);
+    if (enteredEditHereRef.current) {
+      enteredEditHereRef.current = false;
+      router.back();
+    } else {
+      // Opened straight on ?edit=true (a link or reload): there is no view entry
+      // behind us to go back to, so swap the URL in place.
+      router.replace(`/lists/${listId}`);
+    }
+  };
+
+  // Every list type leaves edit mode the same way, so the button reads the same.
+  let pageActions: PageAction[] = [];
+  if (!listLoad.failed) {
+    pageActions = isEditMode
+      ? [{ label: "Done", icon: Check, onSelect: leaveEditMode }]
+      : [{ label: "Edit items", icon: LayoutList, onSelect: enterEditMode }];
+  }
+  usePageActions(pageActions);
 
   return (
     <div className="container mx-auto px-4 py-4 max-w-4xl">

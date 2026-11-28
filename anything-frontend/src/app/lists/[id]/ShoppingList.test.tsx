@@ -57,12 +57,12 @@ jest.mock('@/lib/apiClient', () => ({
 // Mock next/navigation
 const mockPush = jest.fn()
 const mockBack = jest.fn()
-const mockRouter = { push: mockPush, back: mockBack }
+const mockRouter = { push: mockPush, back: mockBack, replace: jest.fn() }
 let mockEditParam = false
 jest.mock('next/navigation', () => ({
   useRouter: () => mockRouter,
   useParams: () => ({ id: '1' }),
-  usePathname: () => '/shopping-lists/1',
+  usePathname: () => '/lists/1',
   useSearchParams: () => ({ get: (key: string) => (key === 'edit' && mockEditParam ? 'true' : null) }),
 }))
 
@@ -75,9 +75,12 @@ jest.mock('sonner', () => ({
   Toaster: () => null,
 }))
 
-const mockList = { id: 1, name: 'Groceries', createdOn: '2024-01-01T00:00:00Z' }
+// type 1 = shopping list, so /lists/[id] renders the shopping view and edit mode.
+const mockList = { id: 1, name: 'Groceries', type: 1, createdOn: '2024-01-01T00:00:00Z' }
 
-describe('ShoppingListDetailPage', () => {
+// These used to test the old /shopping-lists/[id] page (now a redirect); they
+// cover the shopping view and edit mode as /lists/[id] renders them.
+describe('Shopping list on /lists/[id]', () => {
   afterEach(() => {
     mockEditParam = false
   })
@@ -704,18 +707,6 @@ describe('ShoppingListDetailPage', () => {
     expect(eggsIndex).toBeLessThan(butterIndex)
   })
 
-  it('should navigate back to shopping lists when back button is clicked', async () => {
-    const user = userEvent.setup()
-    mockItemsGet.mockResolvedValue([])
-
-    render(<ShoppingListDetailPage />)
-
-    const backButton = screen.getByRole('button', { name: 'Go back' })
-    await user.click(backButton)
-
-    expect(mockPush).toHaveBeenCalledWith('/shopping-lists')
-  })
-
   it('should enter inline edit via keyboard in edit mode', async () => {
     const user = userEvent.setup()
     const mockItems = [{ id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 }]
@@ -1059,7 +1050,7 @@ describe('ShoppingListDetailPage', () => {
     })
   })
 
-  it('should delete list and navigate to shopping lists when Delete list is selected from context menu', async () => {
+  it('should delete list and navigate to lists when Delete list is selected from context menu', async () => {
     const user = userEvent.setup()
     const mockListDelete = jest.fn().mockResolvedValueOnce(undefined)
     mockById.mockReturnValue({
@@ -1093,8 +1084,8 @@ describe('ShoppingListDetailPage', () => {
       expect(mockListDelete).toHaveBeenCalled()
     })
 
-    expect(toast.success).toHaveBeenCalledWith('Shopping list deleted')
-    expect(mockPush).toHaveBeenCalledWith('/shopping-lists')
+    expect(toast.success).toHaveBeenCalledWith('List deleted')
+    expect(mockPush).toHaveBeenCalledWith('/lists')
   })
 
   it('should show error toast when delete list fails', async () => {
@@ -1128,7 +1119,7 @@ describe('ShoppingListDetailPage', () => {
     await user.click(screen.getByText('Delete list'))
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Failed to delete shopping list. Please try again.')
+      expect(toast.error).toHaveBeenCalledWith('Failed to delete list. Please try again.')
     })
   })
 })
