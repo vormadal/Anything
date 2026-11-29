@@ -19,6 +19,13 @@ import type { ShoppingListItem } from "@/lib/api-client/models/index";
 
 type SortMode = "default" | "grouped";
 
+/**
+ * "Complete list" only appears once shopping is under way (something checked)
+ * and nearly done, so on a fresh list the floating button goes straight to
+ * "Edit items" instead of hiding it behind a dial.
+ */
+export const MAX_UNCHECKED_FOR_COMPLETE = 5;
+
 interface ItemGroup {
   label: string | null;
   items: ShoppingListItem[];
@@ -133,6 +140,12 @@ export function ShoppingListView({ listId }: Props) {
     () => (items ? groupItemsByRecipe(items) : []),
     [items]
   );
+  const hasRecipeItems = items?.some((i) => !!i.addedByRecipe) ?? false;
+  // Falls back to the plain list when the last recipe item goes away mid-view.
+  const effectiveSortMode: SortMode = hasRecipeItems ? sortMode : "default";
+  const canComplete =
+    aggregatedChecked.length > 0 &&
+    aggregatedUnchecked.length <= MAX_UNCHECKED_FOR_COMPLETE;
 
   const handleToggleCheck = async (item: ShoppingListItem) => {
     try {
@@ -188,7 +201,7 @@ export function ShoppingListView({ listId }: Props) {
   };
 
   usePageActions(
-    items && items.length > 0
+    canComplete
       ? [
           {
             label: "Complete list",
@@ -218,40 +231,42 @@ export function ShoppingListView({ listId }: Props) {
 
       {items && items.length > 0 && (
         <>
-          <div className="flex justify-end mb-2">
-            <div className="flex rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setSortMode("default")}
-                aria-label="Default order"
-                aria-pressed={sortMode === "default"}
-                className={`flex items-center gap-1 px-3 py-1.5 text-xs transition-colors ${
-                  sortMode === "default"
-                    ? "bg-blue-600 text-white"
-                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-                Default
-              </button>
-              <button
-                type="button"
-                onClick={() => setSortMode("grouped")}
-                aria-label="Group by recipe"
-                aria-pressed={sortMode === "grouped"}
-                className={`flex items-center gap-1 px-3 py-1.5 text-xs border-l border-gray-200 dark:border-gray-700 transition-colors ${
-                  sortMode === "grouped"
-                    ? "bg-blue-600 text-white"
-                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                }`}
-              >
-                <ChefHat className="h-3.5 w-3.5" />
-                By recipe
-              </button>
+          {hasRecipeItems && (
+            <div className="flex justify-end mb-2">
+              <div className="flex rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setSortMode("default")}
+                  aria-label="Default order"
+                  aria-pressed={sortMode === "default"}
+                  className={`flex items-center gap-1 px-3 py-1.5 text-xs transition-colors ${
+                    sortMode === "default"
+                      ? "bg-blue-600 text-white"
+                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                  Default
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortMode("grouped")}
+                  aria-label="Group by recipe"
+                  aria-pressed={sortMode === "grouped"}
+                  className={`flex items-center gap-1 px-3 py-1.5 text-xs border-l border-gray-200 dark:border-gray-700 transition-colors ${
+                    sortMode === "grouped"
+                      ? "bg-blue-600 text-white"
+                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  }`}
+                >
+                  <ChefHat className="h-3.5 w-3.5" />
+                  By recipe
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
-          {sortMode === "default" && (
+          {effectiveSortMode === "default" && (
             <ul ref={defaultListRef}>
               {aggregatedUnchecked
                 .map((agg) => (
@@ -323,7 +338,7 @@ export function ShoppingListView({ listId }: Props) {
             </ul>
           )}
 
-          {sortMode === "grouped" && (
+          {effectiveSortMode === "grouped" && (
             <ul ref={groupedListRef}>
               {recipeGroups.map((group) => (
                 <Fragment key={group.label ?? "__checked__"}>

@@ -68,7 +68,8 @@ test("create shopping list, add items, and complete it", async ({ page }) => {
     await checkButtons.nth(0).click();
     await checkButtons.nth(1).click();
 
-    // "Complete list" is in the floating action button whenever the list has items
+    // "Complete list" joins the floating actions once something is checked and
+    // at most 5 items remain unchecked
     const pageActions = new PageActions(page);
     await pageActions.expand("Complete list");
     await expect(pageActions.action("Complete list")).toBeVisible();
