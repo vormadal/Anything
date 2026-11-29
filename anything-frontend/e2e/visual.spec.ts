@@ -74,6 +74,15 @@ const mockShoppingListItems = [
   { id: 6, listId: 1, name: "Eggs", amount: 6, unit: null, isChecked: false, completedOn: null, addedByRecipe: "Chicken Stir Fry", shoppingListId: 1, createdOn: "2025-01-14T00:00:00Z", modifiedOn: null },
 ];
 
+// A shopping list straight after it was written: nothing checked, nothing from
+// a recipe, and more rows than "Complete list" waits for.
+const mockFreshShoppingListItems = ["Milk", "Bread", "Bananas", "Coffee", "Butter", "Yoghurt"].map(
+  (name, index) => ({
+    id: 20 + index, listId: 1, name, amount: null, unit: null, isChecked: false, completedOn: null,
+    addedByRecipe: null, shoppingListId: 1, createdOn: "2025-01-14T00:00:00Z", modifiedOn: null,
+  })
+);
+
 // Add-box typeahead for list 1, already ranked as the server would (match, then
 // times added). "Milk" is on mockShoppingListItems, so the page filters it out
 // even though the mock returns it — the same belt-and-braces the real UI keeps.
@@ -2233,6 +2242,24 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     await page.getByText("From template: Vacation Packing").waitFor();
     await expect(page).toHaveScreenshot(
       "list-detail-from-template.png",
+      screenshotOptions
+    );
+  });
+
+  test("shopping list detail - fresh list without recipe items", async ({ page }) => {
+    // Nothing checked yet and no recipe items: no "By recipe" toggle, and the
+    // floating button is a lone "Edit items" pill rather than the + dial.
+    await page.route(/\/api\/checklists\/1\/items/, (route) =>
+      route.fulfill({ json: mockFreshShoppingListItems })
+    );
+    await page.goto("/lists/1");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("Bananas")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit items" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Group by recipe" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Complete list" })).toHaveCount(0);
+    await expect(page).toHaveScreenshot(
+      "list-detail-fresh.png",
       screenshotOptions
     );
   });

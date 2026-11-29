@@ -616,12 +616,15 @@ describe('Shopping list on /lists/[id]', () => {
     expect(screen.getByRole('button', { name: 'Complete list' })).toBeEnabled()
   })
 
-  it('should show complete list button when 3 or fewer unchecked items remain', async () => {
+  it('should show complete list button when an item is checked and 5 or fewer remain unchecked', async () => {
     const user = userEvent.setup()
     const mockItems = [
       { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
-      { id: 2, name: 'Bread', isChecked: true, shoppingListId: 1 },
-      { id: 3, name: 'Eggs', isChecked: true, shoppingListId: 1 },
+      { id: 2, name: 'Bread', isChecked: false, shoppingListId: 1 },
+      { id: 3, name: 'Eggs', isChecked: false, shoppingListId: 1 },
+      { id: 4, name: 'Butter', isChecked: false, shoppingListId: 1 },
+      { id: 5, name: 'Cheese', isChecked: false, shoppingListId: 1 },
+      { id: 6, name: 'Apples', isChecked: true, shoppingListId: 1 },
     ]
     mockItemsGet.mockResolvedValue(mockItems)
 
@@ -634,23 +637,55 @@ describe('Shopping list on /lists/[id]', () => {
     expect(screen.getByRole('button', { name: 'Complete list' })).toBeEnabled()
   })
 
-  it('should always show complete list button when items exist', async () => {
-    const user = userEvent.setup()
+  it('should hide complete list button when nothing is checked yet', async () => {
     const mockItems = [
       { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
       { id: 2, name: 'Bread', isChecked: false, shoppingListId: 1 },
-      { id: 3, name: 'Eggs', isChecked: false, shoppingListId: 1 },
-      { id: 4, name: 'Butter', isChecked: false, shoppingListId: 1 },
     ]
     mockItemsGet.mockResolvedValue(mockItems)
 
     render(<ShoppingListDetailPage />)
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Page actions' })).toBeInTheDocument()
-    })
-    await expandPageActions(user)
-    expect(screen.getByRole('button', { name: 'Complete list' })).toBeEnabled()
+    // A single action renders as a labelled pill rather than the + dial.
+    expect(await screen.findByRole('button', { name: 'Edit items' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete list' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Page actions' })).not.toBeInTheDocument()
+  })
+
+  it('should hide complete list button when more than 5 items remain unchecked', async () => {
+    const mockItems = [
+      { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
+      { id: 2, name: 'Bread', isChecked: false, shoppingListId: 1 },
+      { id: 3, name: 'Eggs', isChecked: false, shoppingListId: 1 },
+      { id: 4, name: 'Butter', isChecked: false, shoppingListId: 1 },
+      { id: 5, name: 'Cheese', isChecked: false, shoppingListId: 1 },
+      { id: 6, name: 'Pears', isChecked: false, shoppingListId: 1 },
+      { id: 7, name: 'Apples', isChecked: true, shoppingListId: 1 },
+    ]
+    mockItemsGet.mockResolvedValue(mockItems)
+
+    render(<ShoppingListDetailPage />)
+
+    expect(await screen.findByRole('button', { name: 'Edit items' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Complete list' })).not.toBeInTheDocument()
+  })
+
+  it('should only offer recipe grouping when an item came from a recipe', async () => {
+    mockItemsGet.mockResolvedValue([
+      { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
+    ])
+
+    const { unmount } = render(<ShoppingListDetailPage />)
+    await screen.findByText('Milk')
+    expect(screen.queryByRole('button', { name: 'Group by recipe' })).not.toBeInTheDocument()
+    unmount()
+
+    mockItemsGet.mockResolvedValue([
+      { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
+      { id: 2, name: 'Eggs', isChecked: false, shoppingListId: 1, addedByRecipe: 'Omelette' },
+    ])
+    render(<ShoppingListDetailPage />)
+    expect(await screen.findByRole('button', { name: 'Group by recipe' })).toBeInTheDocument()
   })
 
   it('should complete immediately without dialog when all items are checked', async () => {
@@ -732,6 +767,7 @@ describe('Shopping list on /lists/[id]', () => {
     const mockItems = [
       { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
       { id: 2, name: 'Bread', isChecked: false, shoppingListId: 1 },
+      { id: 9, name: 'Butter', isChecked: true, shoppingListId: 1 },
     ]
     mockItemsGet.mockResolvedValue(mockItems)
     mockCompletePost.mockResolvedValueOnce(undefined)
@@ -762,6 +798,7 @@ describe('Shopping list on /lists/[id]', () => {
     const user = userEvent.setup()
     const mockItems = [
       { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
+      { id: 9, name: 'Butter', isChecked: true, shoppingListId: 1 },
     ]
     mockItemsGet.mockResolvedValue(mockItems)
     mockCompletePost.mockResolvedValueOnce(undefined)
@@ -791,6 +828,7 @@ describe('Shopping list on /lists/[id]', () => {
     const user = userEvent.setup()
     const mockItems = [
       { id: 1, name: 'Milk', isChecked: false, shoppingListId: 1 },
+      { id: 9, name: 'Butter', isChecked: true, shoppingListId: 1 },
     ]
     mockItemsGet.mockResolvedValue(mockItems)
     mockCompletePost.mockRejectedValueOnce(new Error('Server error'))

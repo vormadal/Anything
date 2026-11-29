@@ -5,9 +5,9 @@ import { expect, type Page } from "@playwright/test";
  * action shows it directly as a labelled button/link; a page with several
  * hides them behind a "Page actions" + button that has to be expanded first.
  *
- * The shape can change while a page loads — a list shows a lone "Edit items"
- * until its items arrive, then gains "Complete list" and collapses into the
- * dial — so every step retries instead of deciding once.
+ * The shape can change while a page is used — a shopping list shows a lone
+ * "Edit items" until shopping is nearly done, then gains "Complete list" and
+ * collapses into the dial — so every step retries instead of deciding once.
  */
 export class PageActions {
   constructor(private readonly page: Page) {}

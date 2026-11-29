@@ -44,7 +44,7 @@ Every page splits its actions in two places — never icon buttons in the header
 
 Things that are easy to get wrong:
 
-- **Several components can contribute at once.** Actions are registered per calling component (`useId`), merged, primary first — a list page registers "Edit items" while its view registers "Complete list". Nothing overwrites anyone else's, and unmounting removes only your own.
+- **Several components can contribute at once.** Actions are registered per calling component (`useId`), merged, primary first — a list page registers "Edit items" while its view registers "Complete list" (shopping lists only once something is checked and ≤ `MAX_UNCHECKED_FOR_COMPLETE` rows remain, so a fresh list opens on a one-tap "Edit items" pill). Nothing overwrites anyone else's, and unmounting removes only your own.
 - **Pass fresh arrays freely, but the label is the key.** `usePageActions` re-registers only when something visible changes (label, href, disabled, disabledReason, primary, icon name) and always calls the latest `onSelect`, so inline closures are fine. Labels must be unique on a page.
 - **Labels are visible text now, not just an `aria-label`.** Write them as a person would say them ("New bill", not "Add" or "Create bill"), and check they don't collide with a form button on the next page (`bills/new` submits with "Add bill", which is why the FAB says "New bill").
 - **The bottom-right corner is taken.** `AppLayout` pads `<main>` by `pb-24` whenever actions exist so the last row isn't covered; toasts are `top-center` below the header; the food plan's "Today" pill moved bottom-left; and the FAB lifts itself above the cooking-mode bar (`useCookingDrawerVisible`). Don't add another `fixed bottom-* right-*` element — make it an action.
