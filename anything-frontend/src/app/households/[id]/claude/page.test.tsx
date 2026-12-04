@@ -81,6 +81,12 @@ describe("HouseholdClaudePage", () => {
     expect(mockTokensGet).toHaveBeenCalledWith(EXPECTED_SCOPED_CONFIG);
   });
 
+  it("shows the connector URL for this origin", async () => {
+    renderWithClient(<HouseholdClaudePage />);
+
+    expect(await screen.findByText(`${window.location.origin}/mcp`)).toBeInTheDocument();
+  });
+
   it("shows a newly created token once, until dismissed", async () => {
     const user = userEvent.setup();
     mockTokensPost.mockResolvedValueOnce({
