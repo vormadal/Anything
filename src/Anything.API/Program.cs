@@ -8,9 +8,12 @@ using Anything.Core.Services;
 using Anything.Core.Upload;
 using Anything.Database;
 using Anything.API;
+using Anything.API.Authentication;
 using Anything.API.Endpoints;
 using Anything.API.Notifications;
+using Anything.API.Mcp;
 using Anything.API.Middleware;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -19,6 +22,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using ModelContextProtocol.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,11 +52,24 @@ builder.Services.AddSingleton(TimeProvider.System);
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? throw new InvalidOperationException("JWT settings not configured");
 
+// Two credentials, split by path rather than tried in turn: personal access
+// tokens authenticate /mcp only and the JWT everything else — see
+// PersonalAccessTokenDefaults.SelectorScheme.
 builder.Services.AddAuthentication(options =>
 {
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultScheme = PersonalAccessTokenDefaults.SelectorScheme;
+    options.DefaultAuthenticateScheme = PersonalAccessTokenDefaults.SelectorScheme;
+    options.DefaultChallengeScheme = PersonalAccessTokenDefaults.SelectorScheme;
 })
+.AddPolicyScheme(PersonalAccessTokenDefaults.SelectorScheme, PersonalAccessTokenDefaults.SelectorScheme, options =>
+{
+    options.ForwardDefaultSelector = context =>
+        context.Request.Path.StartsWithSegments(PersonalAccessTokenDefaults.McpPath)
+            ? PersonalAccessTokenDefaults.AuthenticationScheme
+            : JwtBearerDefaults.AuthenticationScheme;
+})
+.AddScheme<AuthenticationSchemeOptions, PersonalAccessTokenAuthenticationHandler>(
+    PersonalAccessTokenDefaults.AuthenticationScheme, configureOptions: null)
 .AddJwtBearer(options =>
 {
     // /api/events (SSE) does not use JWT bearer auth at all — EventSource can't
@@ -136,6 +153,20 @@ builder.Services.AddCors(options =>
     });
 });
 
+// MCP server for Claude custom connectors (shopping-item categorization).
+// Stateless is required, not just preferred: it makes the SDK run tools on the
+// request's own DI scope, which is what carries the IHouseholdContext that
+// HouseholdMiddleware filled from the token. A stateful session would resolve
+// tools from a scope that never saw the middleware.
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new() { Name = "anything", Title = "Anything", Version = "1.0.0" };
+        options.ServerInstructions = McpServerInstructions.Text;
+    })
+    .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
+    .WithTools<ShoppingCategoryTools>()
+    .AddAuthorizationFilters();
+
 var app = builder.Build();
 
 // Refuse to run Production on checked-in dev secrets
@@ -203,6 +234,9 @@ app.MapSearchEndpoints();
 app.MapNoteEndpoints();
 app.MapNotificationEndpoints();
 app.MapRenovationEndpoints();
+app.MapPersonalAccessTokenEndpoints();
+// Excluded from Swagger: it's JSON-RPC, not REST, and must stay out of the Kiota client.
+app.MapMcp(PersonalAccessTokenDefaults.McpPath).RequireAuthorization().ExcludeFromDescription();
 
 await app.RunAsync();
 
