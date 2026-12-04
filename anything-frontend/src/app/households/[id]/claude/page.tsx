@@ -14,6 +14,7 @@ import {
   useCreatePersonalAccessToken,
   useRevokePersonalAccessToken,
   type CreatedPersonalAccessTokenResponse,
+  type PersonalAccessTokenResponse,
 } from "@/hooks/usePersonalAccessTokens";
 import { useHouseholdContext } from "@/context/HouseholdContext";
 import { canManageHousehold } from "@/lib/roles";
@@ -47,7 +48,7 @@ function formatDate(value: Date | string | null | undefined) {
   return value ? new Date(value).toLocaleDateString() : null;
 }
 
-function CopyField({ label, value }: { label: string; value: string }) {
+function CopyField({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div>
       <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{label}</p>
@@ -63,7 +64,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function NewTokenPanel({ token, onDone }: { token: CreatedPersonalAccessTokenResponse; onDone: () => void }) {
+function NewTokenPanel({ token, onDone }: Readonly<{ token: CreatedPersonalAccessTokenResponse; onDone: () => void }>) {
   return (
     <div className="mb-4 p-3 border border-amber-300 dark:border-amber-700 rounded-md bg-amber-50 dark:bg-amber-900/20 flex flex-col gap-3">
       <p className="text-sm text-gray-900 dark:text-white">
@@ -74,6 +75,52 @@ function NewTokenPanel({ token, onDone }: { token: CreatedPersonalAccessTokenRes
         <Button size="sm" onClick={onDone}>Done</Button>
       </div>
     </div>
+  );
+}
+
+const EMPTY_MESSAGE_CLASSES = "text-center text-gray-400 dark:text-gray-500 text-sm py-8";
+
+function TokenList({
+  tokens,
+  isLoading,
+  isRevoking,
+  onRevoke,
+}: Readonly<{
+  tokens: PersonalAccessTokenResponse[];
+  isLoading: boolean;
+  isRevoking: boolean;
+  onRevoke: (id: number) => void;
+}>) {
+  if (isLoading) return <p className={EMPTY_MESSAGE_CLASSES}>Loading...</p>;
+  if (tokens.length === 0) return <p className={EMPTY_MESSAGE_CLASSES}>No tokens yet.</p>;
+
+  return (
+    <ul className="space-y-2">
+      {tokens.map((token) => (
+        <li
+          key={token.id}
+          className="flex items-center justify-between gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-md"
+        >
+          <div className="min-w-0">
+            <p className="text-sm text-gray-900 dark:text-white truncate">{token.name}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              <code>{token.tokenPrefix}…</code> · created {formatDate(token.createdOn)}
+              {token.lastUsedOn ? ` · last used ${formatDate(token.lastUsedOn)}` : " · never used"}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onRevoke(token.id!)}
+            disabled={isRevoking}
+            aria-label={`Revoke ${token.name}`}
+            className="shrink-0 text-red-600 hover:text-red-700 dark:text-red-400"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -165,7 +212,6 @@ export default function HouseholdClaudePage() {
               maxLength={100}
               required
               className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-              autoFocus
             />
             <div className="flex gap-2 justify-end">
               <Button size="sm" variant="outline" onClick={() => setShowCreateForm(false)}>Cancel</Button>
@@ -178,37 +224,13 @@ export default function HouseholdClaudePage() {
 
         {failure.failed ? (
           <LoadErrorState what="tokens" onRetry={failure.retry} isRetrying={failure.isRetrying} />
-        ) : tokensQuery.isLoading ? (
-          <p className="text-center text-gray-400 dark:text-gray-500 text-sm py-8">Loading...</p>
-        ) : tokens.length === 0 ? (
-          <p className="text-center text-gray-400 dark:text-gray-500 text-sm py-8">No tokens yet.</p>
         ) : (
-          <ul className="space-y-2">
-            {tokens.map((token) => (
-              <li
-                key={token.id}
-                className="flex items-center justify-between gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-md"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-gray-900 dark:text-white truncate">{token.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    <code>{token.tokenPrefix}…</code> · created {formatDate(token.createdOn)}
-                    {token.lastUsedOn ? ` · last used ${formatDate(token.lastUsedOn)}` : " · never used"}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => handleRevoke(token.id!)}
-                  disabled={revokeToken.isPending}
-                  aria-label={`Revoke ${token.name}`}
-                  className="shrink-0 text-red-600 hover:text-red-700 dark:text-red-400"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <TokenList
+            tokens={tokens}
+            isLoading={tokensQuery.isLoading}
+            isRevoking={revokeToken.isPending}
+            onRevoke={handleRevoke}
+          />
         )}
       </div>
     </div>
