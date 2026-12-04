@@ -26,6 +26,7 @@ public static class PersonalAccessTokenEndpoints
             return Results.Ok(await mediator.Send(new GetPersonalAccessTokensQuery(userId)));
         })
         .WithName("GetPersonalAccessTokens")
+        .WithSummary("List your active MCP access tokens in this household (never includes the secret).")
         .Produces<List<PersonalAccessTokenResponse>>()
         .RequireAuthorization();
 
@@ -39,6 +40,7 @@ public static class PersonalAccessTokenEndpoints
             return await mediator.Send(new CreatePersonalAccessTokenCommand(userId, request.Name));
         })
         .WithName("CreatePersonalAccessToken")
+        .WithSummary("Create an MCP access token bound to you and this household. The token is returned only once.")
         .Produces<CreatedPersonalAccessTokenResponse>(StatusCodes.Status201Created)
         .Produces(StatusCodes.Status409Conflict)
         .WithParameterValidation()
@@ -53,6 +55,7 @@ public static class PersonalAccessTokenEndpoints
             return await mediator.Send(new RevokePersonalAccessTokenCommand(userId, id));
         })
         .WithName("RevokePersonalAccessToken")
+        .WithSummary("Revoke one of your MCP access tokens.")
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
         .RequireAuthorization();
