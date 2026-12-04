@@ -28,6 +28,8 @@ import { NotesRequestBuilderNavigationMetadata, NotesRequestBuilderRequestsMetad
 // @ts-ignore
 import { NotificationsRequestBuilderNavigationMetadata, NotificationsRequestBuilderRequestsMetadata, type NotificationsRequestBuilder } from './notifications/index';
 // @ts-ignore
+import { PersonalAccessTokensRequestBuilderNavigationMetadata, PersonalAccessTokensRequestBuilderRequestsMetadata, type PersonalAccessTokensRequestBuilder } from './personalAccessTokens/index';
+// @ts-ignore
 import { RecipesRequestBuilderNavigationMetadata, RecipesRequestBuilderRequestsMetadata, type RecipesRequestBuilder } from './recipes/index';
 // @ts-ignore
 import { RenovationMaterialsRequestBuilderNavigationMetadata, RenovationMaterialsRequestBuilderRequestsMetadata, type RenovationMaterialsRequestBuilder } from './renovationMaterials/index';
@@ -108,6 +110,10 @@ export interface ApiRequestBuilder extends BaseRequestBuilder<ApiRequestBuilder>
      * The notifications property
      */
     get notifications(): NotificationsRequestBuilder;
+    /**
+     * The personalAccessTokens property
+     */
+    get personalAccessTokens(): PersonalAccessTokensRequestBuilder;
     /**
      * The recipes property
      */
@@ -209,6 +215,10 @@ export const ApiRequestBuilderNavigationMetadata: Record<Exclude<keyof ApiReques
     notifications: {
         requestsMetadata: NotificationsRequestBuilderRequestsMetadata,
         navigationMetadata: NotificationsRequestBuilderNavigationMetadata,
+    },
+    personalAccessTokens: {
+        requestsMetadata: PersonalAccessTokensRequestBuilderRequestsMetadata,
+        navigationMetadata: PersonalAccessTokensRequestBuilderNavigationMetadata,
     },
     recipes: {
         requestsMetadata: RecipesRequestBuilderRequestsMetadata,

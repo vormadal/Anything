@@ -624,6 +624,15 @@ export function createCreateBillRequestFromDiscriminatorValue(parseNode: ParseNo
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreatedPersonalAccessTokenResponse}
+ */
+// @ts-ignore
+export function createCreatedPersonalAccessTokenResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCreatedPersonalAccessTokenResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CreateHouseholdRequest}
  */
 // @ts-ignore
@@ -692,6 +701,15 @@ export function createCreateLocationRequestFromDiscriminatorValue(parseNode: Par
 // @ts-ignore
 export function createCreateNoteRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoCreateNoteRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreatePersonalAccessTokenRequest}
+ */
+// @ts-ignore
+export function createCreatePersonalAccessTokenRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCreatePersonalAccessTokenRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -845,6 +863,28 @@ export function createCreateUnitRequestFromDiscriminatorValue(parseNode: ParseNo
 // @ts-ignore
 export function createCreateVendorRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoCreateVendorRequest;
+}
+export interface CreatedPersonalAccessTokenResponse extends Parsable {
+    /**
+     * The createdOn property
+     */
+    createdOn?: Date | null;
+    /**
+     * The id property
+     */
+    id?: number | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The token property
+     */
+    token?: string | null;
+    /**
+     * The tokenPrefix property
+     */
+    tokenPrefix?: string | null;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1424,6 +1464,21 @@ export function createParseRecipeTextRequestFromDiscriminatorValue(parseNode: Pa
 // @ts-ignore
 export function createPendingInviteResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoPendingInviteResponse;
+}
+export interface CreatePersonalAccessTokenRequest extends Parsable {
+    /**
+     * The name property
+     */
+    name?: string | null;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PersonalAccessTokenResponse}
+ */
+// @ts-ignore
+export function createPersonalAccessTokenResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPersonalAccessTokenResponse;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2830,6 +2885,21 @@ export function deserializeIntoCreateBillRequest(createBillRequest: Partial<Crea
 }
 /**
  * The deserialization information for the current model
+ * @param CreatedPersonalAccessTokenResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreatedPersonalAccessTokenResponse(createdPersonalAccessTokenResponse: Partial<CreatedPersonalAccessTokenResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdOn": n => { createdPersonalAccessTokenResponse.createdOn = n.getDateValue(); },
+        "id": n => { createdPersonalAccessTokenResponse.id = n.getNumberValue(); },
+        "name": n => { createdPersonalAccessTokenResponse.name = n.getStringValue(); },
+        "token": n => { createdPersonalAccessTokenResponse.token = n.getStringValue(); },
+        "tokenPrefix": n => { createdPersonalAccessTokenResponse.tokenPrefix = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param CreateHouseholdRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -2932,6 +3002,17 @@ export function deserializeIntoCreateNoteRequest(createNoteRequest: Partial<Crea
     return {
         "contentJson": n => { createNoteRequest.contentJson = n.getStringValue(); },
         "title": n => { createNoteRequest.title = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CreatePersonalAccessTokenRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreatePersonalAccessTokenRequest(createPersonalAccessTokenRequest: Partial<CreatePersonalAccessTokenRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "name": n => { createPersonalAccessTokenRequest.name = n.getStringValue(); },
     }
 }
 /**
@@ -3885,6 +3966,21 @@ export function deserializeIntoPendingInviteResponse(pendingInviteResponse: Part
         "id": n => { pendingInviteResponse.id = n.getNumberValue(); },
         "inviteUrl": n => { pendingInviteResponse.inviteUrl = n.getStringValue(); },
         "token": n => { pendingInviteResponse.token = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PersonalAccessTokenResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPersonalAccessTokenResponse(personalAccessTokenResponse: Partial<PersonalAccessTokenResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdOn": n => { personalAccessTokenResponse.createdOn = n.getDateValue(); },
+        "id": n => { personalAccessTokenResponse.id = n.getNumberValue(); },
+        "lastUsedOn": n => { personalAccessTokenResponse.lastUsedOn = n.getDateValue(); },
+        "name": n => { personalAccessTokenResponse.name = n.getStringValue(); },
+        "tokenPrefix": n => { personalAccessTokenResponse.tokenPrefix = n.getStringValue(); },
     }
 }
 /**
@@ -6316,6 +6412,28 @@ export interface PendingInviteResponse extends Parsable {
      */
     token?: string | null;
 }
+export interface PersonalAccessTokenResponse extends Parsable {
+    /**
+     * The createdOn property
+     */
+    createdOn?: Date | null;
+    /**
+     * The id property
+     */
+    id?: number | null;
+    /**
+     * The lastUsedOn property
+     */
+    lastUsedOn?: Date | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The tokenPrefix property
+     */
+    tokenPrefix?: string | null;
+}
 export interface PushConfigResponse extends Parsable {
     /**
      * The enabled property
@@ -7838,6 +7956,21 @@ export function serializeCreateBillRequest(writer: SerializationWriter, createBi
 }
 /**
  * Serializes information the current object
+ * @param CreatedPersonalAccessTokenResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreatedPersonalAccessTokenResponse(writer: SerializationWriter, createdPersonalAccessTokenResponse: Partial<CreatedPersonalAccessTokenResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!createdPersonalAccessTokenResponse || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdOn", createdPersonalAccessTokenResponse.createdOn);
+    writer.writeNumberValue("id", createdPersonalAccessTokenResponse.id);
+    writer.writeStringValue("name", createdPersonalAccessTokenResponse.name);
+    writer.writeStringValue("token", createdPersonalAccessTokenResponse.token);
+    writer.writeStringValue("tokenPrefix", createdPersonalAccessTokenResponse.tokenPrefix);
+}
+/**
+ * Serializes information the current object
  * @param CreateHouseholdRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -7941,6 +8074,17 @@ export function serializeCreateNoteRequest(writer: SerializationWriter, createNo
     if (!createNoteRequest || isSerializingDerivedType) { return; }
     writer.writeStringValue("contentJson", createNoteRequest.contentJson);
     writer.writeStringValue("title", createNoteRequest.title);
+}
+/**
+ * Serializes information the current object
+ * @param CreatePersonalAccessTokenRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreatePersonalAccessTokenRequest(writer: SerializationWriter, createPersonalAccessTokenRequest: Partial<CreatePersonalAccessTokenRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!createPersonalAccessTokenRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("name", createPersonalAccessTokenRequest.name);
 }
 /**
  * Serializes information the current object
@@ -8896,6 +9040,21 @@ export function serializePendingInviteResponse(writer: SerializationWriter, pend
     writer.writeNumberValue("id", pendingInviteResponse.id);
     writer.writeStringValue("inviteUrl", pendingInviteResponse.inviteUrl);
     writer.writeStringValue("token", pendingInviteResponse.token);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PersonalAccessTokenResponse The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePersonalAccessTokenResponse(writer: SerializationWriter, personalAccessTokenResponse: Partial<PersonalAccessTokenResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!personalAccessTokenResponse || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdOn", personalAccessTokenResponse.createdOn);
+    writer.writeNumberValue("id", personalAccessTokenResponse.id);
+    writer.writeDateValue("lastUsedOn", personalAccessTokenResponse.lastUsedOn);
+    writer.writeStringValue("name", personalAccessTokenResponse.name);
+    writer.writeStringValue("tokenPrefix", personalAccessTokenResponse.tokenPrefix);
 }
 /**
  * Serializes information the current object
