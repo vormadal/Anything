@@ -123,6 +123,9 @@ public class McpEndpointTests : IntegrationTestBase
         Assert.Contains("list_items", names);
         Assert.Contains("create_category", names);
         Assert.Contains("set_item_categories", names);
+        Assert.Contains("list_all_items", names);
+        Assert.Contains("rename_items", names);
+        Assert.Contains("merge_items", names);
     }
 
     [Fact]
@@ -179,6 +182,51 @@ public class McpEndpointTests : IntegrationTestBase
         Assert.Contains($"Skipped unknown item ids: {foreignItem.Id}", text);
         var stored = await GetRecommendationAsync(otherClient, foreignItem.Id);
         Assert.Null(stored.CategoryId);
+    }
+
+    [Fact]
+    public async Task Mcp_RenameItems_RenamesAndReportsClashes()
+    {
+        var adminClient = await AdminClientAsync();
+        var suffix = Guid.NewGuid().ToString("N");
+        var messy = await CreateRecommendationAsync(adminClient, $"Oat milk (the good one!!) {suffix}");
+        var duplicate = await CreateRecommendationAsync(adminClient, $"Cheese 200g {suffix}");
+        var existing = await CreateRecommendationAsync(adminClient, $"Cheese {suffix}");
+        var created = await CreateTokenAsync(adminClient, "Phone");
+        await using var mcp = await ConnectMcpAsync(created.Token);
+
+        var text = await CallToolTextAsync(mcp, "rename_items", new Dictionary<string, object?>
+        {
+            ["renames"] = new JsonArray(
+                new JsonObject { ["itemId"] = messy.Id, ["name"] = $"Oat milk {suffix}" },
+                new JsonObject { ["itemId"] = duplicate.Id, ["name"] = existing.Name }),
+        });
+
+        Assert.Contains("Renamed: 1", text);
+        Assert.Contains($"item {existing.Id} already has that name", text);
+        Assert.Equal($"Oat milk {suffix}", (await GetRecommendationAsync(adminClient, messy.Id)).Name);
+        Assert.Equal($"Cheese 200g {suffix}", (await GetRecommendationAsync(adminClient, duplicate.Id)).Name);
+    }
+
+    [Fact]
+    public async Task Mcp_MergeItems_DeletesDuplicates()
+    {
+        var adminClient = await AdminClientAsync();
+        var suffix = Guid.NewGuid().ToString("N");
+        var keep = await CreateRecommendationAsync(adminClient, $"Butter {suffix}");
+        var duplicate = await CreateRecommendationAsync(adminClient, $"butter 250g {suffix}");
+        var created = await CreateTokenAsync(adminClient, "Phone");
+        await using var mcp = await ConnectMcpAsync(created.Token);
+
+        var text = await CallToolTextAsync(mcp, "merge_items", new Dictionary<string, object?>
+        {
+            ["keepItemId"] = keep.Id,
+            ["mergeItemIds"] = new JsonArray(duplicate.Id),
+        });
+
+        Assert.Contains($"into item {keep.Id}", text);
+        var all = await adminClient.GetFromJsonAsync<RecommendationDto[]>($"{RecommendationsPath}/all", JsonOptions, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(all!, r => r.Id == duplicate.Id);
     }
 
     [Fact]

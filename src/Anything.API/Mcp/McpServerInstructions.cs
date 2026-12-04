@@ -25,6 +25,18 @@ public static class McpServerInstructions
         5. Repeat until nothing is uncategorized, then summarise what changed.
 
         Item names are free text typed by people: some contain notes, brands or
-        typos. Categorize by what the item is. Never rename items here.
+        typos. Categorize by what the item is, and don't rename items while
+        categorizing unless the user asks.
+
+        Second task, on request: clean up item names.
+        1. Page through list_all_items.
+        2. Propose renames as an old -> new table: strip notes, quantities, stray
+           punctuation and emoji, fix obvious typos, keep the user's language and
+           brands that matter. Leave names that are already fine alone.
+        3. Save with rename_items once the user agrees. Entries on shopping lists
+           are renamed along with the item.
+        4. A rename that clashes with an existing item is reported, not saved.
+           Offer to combine the two with merge_items, which deletes the duplicates
+           and needs the user's explicit OK.
         """;
 }

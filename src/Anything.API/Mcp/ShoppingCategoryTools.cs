@@ -9,6 +9,7 @@ using Anything.Core.Entities;
 using Anything.Core.Repositories;
 using Anything.Core.Services;
 using Anything.Mediator;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -19,6 +20,11 @@ namespace Anything.API.Mcp;
 public record ItemCategoryAssignment(
     [property: Description("Item id, from list_uncategorized_items or list_items.")] int ItemId,
     [property: Description("Category id, from list_categories. Null removes the item's category.")] int? CategoryId);
+
+/// <summary>One item's new name, as sent by the agent.</summary>
+public record ItemRename(
+    [property: Description("Item id, from list_all_items or another list tool.")] int ItemId,
+    [property: Description("The cleaned-up name, 1-200 characters.")] string Name);
 
 /// <summary>
 /// MCP tools for categorizing shopping-list suggestions ("items" to the agent —
@@ -103,6 +109,17 @@ public sealed class ShoppingCategoryTools(
         return await FormatItemPage(items, limit, offset, $"items in category {categoryId}", ct);
     }
 
+    [McpServerTool(Name = "list_all_items", Title = "List all items", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Lists every shopping item, categorized or not, alphabetically, a page at a time. Use it to review names for cleanup.")]
+    public async Task<string> ListAllItems(
+        [Description("Page size, 1-300. Default 100.")] int limit = DefaultPageSize,
+        [Description("Number of items to skip, for paging. Default 0.")] int offset = 0,
+        CancellationToken ct = default)
+    {
+        var items = await mediator.Send(new GetAllRecommendationsQuery(), ct);
+        return await FormatItemPage(items, limit, offset, "items", ct);
+    }
+
     [McpServerTool(Name = "create_category", Title = "Create category", Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Creates a shopping category, added at the end of the display order. If a category with the same name already exists (ignoring case), returns that one instead. Prefer the existing categories; only create one when no existing category fits several items.")]
     public async Task<string> CreateCategory(
@@ -153,6 +170,52 @@ public sealed class ShoppingCategoryTools(
         if (result.UnknownCategoryIds.Count > 0)
             text.AppendLine($"Skipped unknown category ids: {string.Join(", ", result.UnknownCategoryIds)}");
         return text.ToString();
+    }
+
+    [McpServerTool(Name = "rename_items", Title = "Rename items", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Renames many shopping items at once (up to 500 per call), e.g. to strip notes, quantities or stray characters. Items with the old name on shopping lists are renamed too, so they keep their category and history. A name another item in the same scope already has is refused and reported with that item's id: merge the two with merge_items instead. Unless the user told you to go ahead, show them the old and new names before calling this.")]
+    public async Task<string> RenameItems(
+        [Description("The renames to save.")] List<ItemRename> renames,
+        CancellationToken ct = default)
+    {
+        EnsureCanWrite();
+
+        if (renames.Count == 0)
+            throw new McpException("No renames given.");
+        if (renames.Count > RenameRecommendationsHandler.MaxRenames)
+            throw new McpException($"At most {RenameRecommendationsHandler.MaxRenames} renames per call; split the batch.");
+
+        var result = await mediator.Send(new RenameRecommendationsCommand(
+            renames.Select(r => new RecommendationRename(r.ItemId, r.Name)).ToList()), ct);
+
+        var text = new StringBuilder(await Header(ct));
+        text.AppendLine($"Renamed: {result.Renamed}, already named so: {result.Unchanged}, list entries renamed with them: {result.ListItemsRenamed}");
+        if (result.UnknownRecommendationIds.Count > 0)
+            text.AppendLine($"Skipped unknown item ids: {string.Join(", ", result.UnknownRecommendationIds)}");
+        if (result.InvalidNameIds.Count > 0)
+            text.AppendLine($"Skipped empty or too long names for item ids: {string.Join(", ", result.InvalidNameIds)}");
+        foreach (var conflict in result.Conflicts)
+            text.AppendLine($"Not renamed: item {conflict.RecommendationId} to '{conflict.Name}' - item {conflict.ExistingRecommendationId} already has that name (merge_items can combine them).");
+        return text.ToString();
+    }
+
+    [McpServerTool(Name = "merge_items", Title = "Merge duplicate items", Destructive = true, Idempotent = false, OpenWorld = false)]
+    [Description("Merges duplicate shopping items into one: keepItemId stays (optionally renamed), the items in mergeItemIds are deleted. Entries already on shopping lists under a deleted item's name keep that name and lose its category. Always confirm with the user first; this cannot be undone.")]
+    public async Task<string> MergeItems(
+        [Description("The item to keep.")] int keepItemId,
+        [Description("The duplicate items to delete.")] List<int> mergeItemIds,
+        [Description("Optional new name for the kept item.")] string? name = null,
+        CancellationToken ct = default)
+    {
+        EnsureCanWrite();
+
+        var result = await mediator.Send(
+            new MergeRecommendationsCommand(keepItemId, mergeItemIds, name, null, null, null), ct);
+
+        if (result is IStatusCodeHttpResult { StatusCode: >= 400 })
+            throw new McpException(result is IValueHttpResult { Value: string error } ? error : "The items could not be merged.");
+
+        return $"{await Header(ct)}Merged {mergeItemIds.Distinct().Count()} item(s) into item {keepItemId}.";
     }
 
     private async Task<string> FormatItemPage(
