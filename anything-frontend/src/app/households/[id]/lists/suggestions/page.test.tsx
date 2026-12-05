@@ -5,16 +5,11 @@ import SuggestionsPage from "./page";
 import { toast } from "sonner";
 
 const mockAllGet = jest.fn();
-const mockCategoriesGet = jest.fn();
 const mockChecklistsGet = jest.fn();
 const mockDeleteFn = jest.fn();
 const mockUpdatePut = jest.fn();
 const mockCreatePost = jest.fn();
-const mockExportGet = jest.fn();
-const mockImportPost = jest.fn();
-const mockDuplicatesGet = jest.fn();
 const mockByListDelete = jest.fn();
-const mockSharedDelete = jest.fn();
 const mockTransferPost = jest.fn();
 const mockItemById = jest.fn((id: number) => ({
   delete: (...args: unknown[]) => mockDeleteFn(id, ...args),
@@ -32,14 +27,7 @@ jest.mock("@/lib/apiClient", () => ({
         post: (...args: unknown[]) => mockCreatePost(...args),
         byId: (id: number) => mockItemById(id),
         byList: { byShoppingListId: (id: number) => mockByShoppingListId(id) },
-        exportEscaped: { get: (...args: unknown[]) => mockExportGet(...args) },
-        importEscaped: { post: (...args: unknown[]) => mockImportPost(...args) },
-        duplicates: { get: (...args: unknown[]) => mockDuplicatesGet(...args) },
-        shared: { delete: (...args: unknown[]) => mockSharedDelete(...args) },
         transfer: { post: (...args: unknown[]) => mockTransferPost(...args) },
-      },
-      suggestionCategories: {
-        get: (...args: unknown[]) => mockCategoriesGet(...args),
       },
       checklists: {
         get: (...args: unknown[]) => mockChecklistsGet(...args),
@@ -49,13 +37,11 @@ jest.mock("@/lib/apiClient", () => ({
 }));
 
 const mockPush = jest.fn();
-const mockReplace = jest.fn();
-let mockTab: string | null = null;
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
   useParams: () => ({ id: "1" }),
   usePathname: () => "/households/1/lists/suggestions",
-  useSearchParams: () => new URLSearchParams(mockTab ? `tab=${mockTab}` : ""),
+  useSearchParams: () => new URLSearchParams(""),
 }));
 
 jest.mock("sonner", () => ({
@@ -82,9 +68,6 @@ describe("SuggestionsPage (household config)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
-    mockTab = null;
-    mockCategoriesGet.mockResolvedValue([]);
-    mockDuplicatesGet.mockResolvedValue([]);
     mockChecklistsGet.mockResolvedValue([
       { id: 7, name: "Groceries", type: 1 },
       { id: 8, name: "Hardware", type: 1 },
@@ -135,20 +118,6 @@ describe("SuggestionsPage (household config)", () => {
         expect(screen.getByText("No suggestions yet.")).toBeInTheDocument();
       });
     });
-
-    it("shows uncategorized empty message when the uncategorized filter is on", async () => {
-      const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([]);
-
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByText("No suggestions yet.")).toBeInTheDocument());
-      await user.click(screen.getByRole("checkbox", { name: /Uncategorized only/ }));
-
-      await waitFor(() => {
-        expect(screen.getByText("No uncategorized suggestions.")).toBeInTheDocument();
-      });
-    });
   });
 
   describe("Displaying Suggestions", () => {
@@ -159,7 +128,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("shows suggestions", async () => {
       mockAllGet.mockResolvedValue([
-        { id: 1, name: "Milk", preferredUnit: "L", categoryId: null, shoppingListId: null },
+        { id: 1, name: "Milk", preferredUnit: "L", categoryId: null, shoppingListId: 7 },
         { id: 2, name: "Bread", preferredUnit: null, categoryId: 5, shoppingListId: 7 },
       ]);
 
@@ -171,9 +140,9 @@ describe("SuggestionsPage (household config)", () => {
       });
     });
 
-    it("shows a Shared badge for shared suggestions and a list badge for list-specific ones", async () => {
+    it("shows each suggestion's list as a badge", async () => {
       mockAllGet.mockResolvedValue([
-        { id: 1, name: "Milk", preferredUnit: null, categoryId: null, shoppingListId: null },
+        { id: 1, name: "Milk", preferredUnit: null, categoryId: null, shoppingListId: 7 },
         { id: 2, name: "Nails", preferredUnit: null, categoryId: null, shoppingListId: 8 },
       ]);
 
@@ -181,26 +150,29 @@ describe("SuggestionsPage (household config)", () => {
 
       await waitFor(() => expect(screen.getByText("Milk")).toBeInTheDocument());
       const milkRow = screen.getByText("Milk").closest("li")!;
-      expect(within(milkRow).getByText("Shared")).toBeInTheDocument();
+      await waitFor(() => expect(within(milkRow).getByText("Groceries")).toBeInTheDocument());
       const nailsRow = screen.getByText("Nails").closest("li")!;
       expect(within(nailsRow).getByText("Hardware")).toBeInTheDocument();
     });
 
-    it("shows Uncategorized marker for items without category", async () => {
+    it("offers no category, uncategorized or duplicate controls", async () => {
       mockAllGet.mockResolvedValue([
-        { id: 1, name: "Eggs", preferredUnit: null, categoryId: null, shoppingListId: null },
+        { id: 1, name: "Eggs", preferredUnit: null, categoryId: null, shoppingListId: 7 },
       ]);
 
       renderWithClient(<SuggestionsPage />);
 
-      await waitFor(() => {
-        expect(screen.getByRole("img", { name: "Uncategorized" })).toBeInTheDocument();
-      });
+      await waitFor(() => expect(screen.getByText("Eggs")).toBeInTheDocument());
+      // Categorizing, import/export and merging duplicates are done over MCP now.
+      expect(screen.queryByRole("img", { name: "Uncategorized" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("checkbox", { name: /Uncategorized only/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Review duplicate suggestions" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     });
 
     it("shows the hidden badge for recipe-seeded items not in suggestions", async () => {
       mockAllGet.mockResolvedValue([
-        { id: 4, name: "Boneless chicken breasts", preferredUnit: null, categoryId: null, includeInSuggestions: false, shoppingListId: null },
+        { id: 4, name: "Boneless chicken breasts", preferredUnit: null, categoryId: null, includeInSuggestions: false, shoppingListId: 7 },
       ]);
 
       renderWithClient(<SuggestionsPage />);
@@ -209,39 +181,12 @@ describe("SuggestionsPage (household config)", () => {
         expect(screen.getByText("From recipe · not suggested")).toBeInTheDocument();
       });
     });
-
-    it("shows category name for categorized items", async () => {
-      mockCategoriesGet.mockResolvedValue([{ id: 5, name: "Dairy", sortOrder: 0 }]);
-      mockAllGet.mockResolvedValue([
-        { id: 1, name: "Yogurt", preferredUnit: null, categoryId: 5, shoppingListId: null },
-      ]);
-
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Dairy")).toBeInTheDocument();
-      });
-    });
   });
 
   describe("Filters", () => {
     beforeEach(() => {
       localStorage.setItem("user", adminUser);
       localStorage.setItem("accessToken", "test-token");
-    });
-
-    it("requests only shared suggestions when the shared filter is selected", async () => {
-      const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([]);
-
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByLabelText("Filter by list")).toBeInTheDocument());
-      await user.selectOptions(screen.getByLabelText("Filter by list"), "shared");
-
-      await waitFor(() => {
-        expect(mockAllGet).toHaveBeenCalledWith({ queryParameters: { sharedOnly: true } });
-      });
     });
 
     it("scopes suggestions to a list when a list is selected", async () => {
@@ -279,15 +224,15 @@ describe("SuggestionsPage (household config)", () => {
       localStorage.setItem("accessToken", "test-token");
     });
 
-    it("only enables the delete action once a specific scope is selected", async () => {
+    it("only enables the delete action once a specific list is selected", async () => {
       const user = userEvent.setup();
       mockAllGet.mockResolvedValue([]);
 
       renderWithClient(<SuggestionsPage />);
 
       await screen.findByRole("option", { name: "Groceries" });
-      // The action is always present (discoverable) but disabled until a scope is chosen.
-      const deleteButton = screen.getByRole("button", { name: "Delete all suggestions in this scope" });
+      // The action is always present (discoverable) but disabled until a list is chosen.
+      const deleteButton = screen.getByRole("button", { name: "Delete all suggestions in this list" });
       expect(deleteButton).toBeDisabled();
 
       await user.selectOptions(screen.getByLabelText("Filter by list"), "7");
@@ -305,7 +250,7 @@ describe("SuggestionsPage (household config)", () => {
       await screen.findByRole("option", { name: "Groceries" });
       await user.selectOptions(screen.getByLabelText("Filter by list"), "7");
 
-      await user.click(screen.getByRole("button", { name: "Delete all suggestions in this scope" }));
+      await user.click(screen.getByRole("button", { name: "Delete all suggestions in this list" }));
       await user.click(screen.getByRole("button", { name: "Remove suggestions" }));
 
       await waitFor(() => {
@@ -323,7 +268,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("deletes a suggestion successfully", async () => {
       const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([{ id: 1, name: "Butter", categoryId: null, shoppingListId: null }]);
+      mockAllGet.mockResolvedValue([{ id: 1, name: "Butter", categoryId: null, shoppingListId: 7 }]);
       mockDeleteFn.mockResolvedValueOnce(undefined);
 
       renderWithClient(<SuggestionsPage />);
@@ -338,7 +283,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("shows error toast when delete fails", async () => {
       const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([{ id: 1, name: "Butter", categoryId: null, shoppingListId: null }]);
+      mockAllGet.mockResolvedValue([{ id: 1, name: "Butter", categoryId: null, shoppingListId: 7 }]);
       mockDeleteFn.mockRejectedValueOnce(new Error("Server error"));
 
       renderWithClient(<SuggestionsPage />);
@@ -369,19 +314,36 @@ describe("SuggestionsPage (household config)", () => {
       expect(screen.getByPlaceholderText("Name")).toBeInTheDocument();
     });
 
-    it("creates a shared suggestion by default", async () => {
+    it("creates the suggestion on the first list by default", async () => {
       const user = userEvent.setup();
       mockCreatePost.mockResolvedValueOnce({ id: 10, name: "Cheese" });
 
       renderWithClient(<SuggestionsPage />);
 
-      await waitFor(() => expect(screen.getByRole("button", { name: "Create suggestion" })).toBeInTheDocument());
+      await screen.findByRole("option", { name: "Groceries" });
       await user.click(screen.getByRole("button", { name: "Create suggestion" }));
       await user.type(screen.getByPlaceholderText("Name"), "Cheese");
       await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
 
       await waitFor(() => {
-        expect(mockCreatePost).toHaveBeenCalledWith({ name: "Cheese", preferredUnit: null, shoppingListId: null });
+        expect(mockCreatePost).toHaveBeenCalledWith({ name: "Cheese", preferredUnit: null, shoppingListId: 7 });
+      });
+    });
+
+    it("creates the suggestion on the list picked in the form", async () => {
+      const user = userEvent.setup();
+      mockCreatePost.mockResolvedValueOnce({ id: 12, name: "Glue" });
+
+      renderWithClient(<SuggestionsPage />);
+
+      await screen.findByRole("option", { name: "Hardware" });
+      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
+      await user.type(screen.getByPlaceholderText("Name"), "Glue");
+      await user.selectOptions(screen.getByLabelText("List for new suggestion"), "8");
+      await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
+
+      await waitFor(() => {
+        expect(mockCreatePost).toHaveBeenCalledWith({ name: "Glue", preferredUnit: null, shoppingListId: 8 });
       });
     });
 
@@ -408,7 +370,7 @@ describe("SuggestionsPage (household config)", () => {
 
       renderWithClient(<SuggestionsPage />);
 
-      await waitFor(() => expect(screen.getByRole("button", { name: "Create suggestion" })).toBeInTheDocument());
+      await screen.findByRole("option", { name: "Groceries" });
       await user.click(screen.getByRole("button", { name: "Create suggestion" }));
       await user.type(screen.getByPlaceholderText("Name"), "Cheese");
       await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
@@ -439,7 +401,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("shows edit form when clicking edit button", async () => {
       const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: "kg", categoryId: null, shoppingListId: null }]);
+      mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: "kg", categoryId: null, shoppingListId: 7 }]);
 
       renderWithClient(<SuggestionsPage />);
 
@@ -449,7 +411,7 @@ describe("SuggestionsPage (household config)", () => {
       expect(screen.getByDisplayValue("Tomato")).toBeInTheDocument();
     });
 
-    it("saves edit successfully, preserving the list scope", async () => {
+    it("saves edit successfully, preserving the list", async () => {
       const user = userEvent.setup();
       mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: null, categoryId: null, shoppingListId: 7 }]);
       mockUpdatePut.mockResolvedValueOnce(undefined);
@@ -471,7 +433,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("shows error toast when edit fails", async () => {
       const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: null, categoryId: null, shoppingListId: null }]);
+      mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: null, categoryId: null, shoppingListId: 7 }]);
       mockUpdatePut.mockRejectedValueOnce(new Error("Server error"));
 
       renderWithClient(<SuggestionsPage />);
@@ -488,7 +450,7 @@ describe("SuggestionsPage (household config)", () => {
     it("promotes a hidden item into suggestions via the toggle", async () => {
       const user = userEvent.setup();
       mockAllGet.mockResolvedValue([
-        { id: 4, name: "Boneless chicken breasts", preferredUnit: null, categoryId: null, includeInSuggestions: false, shoppingListId: null },
+        { id: 4, name: "Boneless chicken breasts", preferredUnit: null, categoryId: null, includeInSuggestions: false, shoppingListId: 7 },
       ]);
       mockUpdatePut.mockResolvedValueOnce(undefined);
 
@@ -509,7 +471,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("cancels edit without saving", async () => {
       const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: null, categoryId: null, shoppingListId: null }]);
+      mockAllGet.mockResolvedValue([{ id: 1, name: "Tomato", preferredUnit: null, categoryId: null, shoppingListId: 7 }]);
 
       renderWithClient(<SuggestionsPage />);
 
@@ -531,9 +493,9 @@ describe("SuggestionsPage (household config)", () => {
     it("filters suggestions by search query", async () => {
       const user = userEvent.setup();
       mockAllGet.mockResolvedValue([
-        { id: 1, name: "Apple", categoryId: null, shoppingListId: null },
-        { id: 2, name: "Banana", categoryId: null, shoppingListId: null },
-        { id: 3, name: "Apricot", categoryId: null, shoppingListId: null },
+        { id: 1, name: "Apple", categoryId: null, shoppingListId: 7 },
+        { id: 2, name: "Banana", categoryId: null, shoppingListId: 7 },
+        { id: 3, name: "Apricot", categoryId: null, shoppingListId: 7 },
       ]);
 
       renderWithClient(<SuggestionsPage />);
@@ -550,7 +512,7 @@ describe("SuggestionsPage (household config)", () => {
 
     it("shows no-results message when search yields nothing", async () => {
       const user = userEvent.setup();
-      mockAllGet.mockResolvedValue([{ id: 1, name: "Apple", categoryId: null, shoppingListId: null }]);
+      mockAllGet.mockResolvedValue([{ id: 1, name: "Apple", categoryId: null, shoppingListId: 7 }]);
 
       renderWithClient(<SuggestionsPage />);
 
@@ -563,146 +525,25 @@ describe("SuggestionsPage (household config)", () => {
     });
   });
 
-  describe("Duplicate review banner", () => {
+  describe("Bulk list actions", () => {
     beforeEach(() => {
       localStorage.setItem("user", adminUser);
       localStorage.setItem("accessToken", "test-token");
       mockAllGet.mockResolvedValue([]);
     });
 
-    it("explains the duplicates found and shows the count on the Review duplicates button", async () => {
-      mockDuplicatesGet.mockResolvedValue([
-        { members: [{ id: 1, name: "Tomato" }, { id: 2, name: "Tomatoe" }] },
-        { members: [{ id: 3, name: "Yoghurt" }, { id: 4, name: "Yogurt" }] },
-      ]);
-
-      renderWithClient(<SuggestionsPage />);
-
-      const duplicatesButton = await screen.findByRole("button", { name: "Review duplicate suggestions" });
-      await waitFor(() =>
-        expect(
-          screen.getByText("2 possible duplicate groups found — review and merge them into one.")
-        ).toBeInTheDocument()
-      );
-      expect(within(duplicatesButton).getByText("2")).toBeInTheDocument();
-      expect(duplicatesButton).toBeEnabled();
-    });
-
-    it("disables the button and shows a neutral message when there are no duplicates", async () => {
-      mockDuplicatesGet.mockResolvedValue([]);
-
-      renderWithClient(<SuggestionsPage />);
-
-      const duplicatesButton = await screen.findByRole("button", { name: "Review duplicate suggestions" });
-      await waitFor(() =>
-        expect(screen.getByText("No possible duplicate suggestions found.")).toBeInTheDocument()
-      );
-      expect(duplicatesButton).toBeDisabled();
-      // CountBadge renders nothing at zero, so the button holds only its label.
-      expect(within(duplicatesButton).queryByText(/^\d+$/)).not.toBeInTheDocument();
-    });
-  });
-
-  describe("Tabs", () => {
-    beforeEach(() => {
-      localStorage.setItem("user", adminUser);
-      localStorage.setItem("accessToken", "test-token");
-      mockAllGet.mockResolvedValue([]);
-    });
-
-    it("defaults to the Suggestions tab", async () => {
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByText("No suggestions yet.")).toBeInTheDocument());
-      expect(screen.getByRole("tab", { name: /Suggestions/ })).toHaveAttribute("aria-selected", "true");
-    });
-
-    it("navigates to the Categories tab via a query param", async () => {
-      const user = userEvent.setup();
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByText("No suggestions yet.")).toBeInTheDocument());
-      await user.click(screen.getByRole("tab", { name: /Categories/ }));
-
-      expect(mockReplace).toHaveBeenCalledWith(
-        "/households/1/lists/suggestions?tab=categories",
-        { scroll: false }
-      );
-    });
-
-    it("navigates to the Import & Export tab via a query param", async () => {
-      const user = userEvent.setup();
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByText("No suggestions yet.")).toBeInTheDocument());
-      await user.click(screen.getByRole("tab", { name: /Import & Export/ }));
-
-      expect(mockReplace).toHaveBeenCalledWith(
-        "/households/1/lists/suggestions?tab=import-export",
-        { scroll: false }
-      );
-    });
-
-    it("renders the Categories tab body when tab=categories", async () => {
-      mockTab = "categories";
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() =>
-        expect(screen.getByText(/No categories yet/)).toBeInTheDocument()
-      );
-      expect(screen.getByRole("tab", { name: /Categories/ })).toHaveAttribute("aria-selected", "true");
-    });
-
-    it("renders the Import & Export tab body when tab=import-export", async () => {
-      mockTab = "import-export";
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() =>
-        expect(screen.getByRole("button", { name: /Import from file/ })).toBeInTheDocument()
-      );
-      expect(screen.getByRole("button", { name: /Export all/ })).toBeInTheDocument();
-    });
-  });
-
-  describe("Bulk scope actions", () => {
-    beforeEach(() => {
-      localStorage.setItem("user", adminUser);
-      localStorage.setItem("accessToken", "test-token");
-      mockAllGet.mockResolvedValue([]);
-    });
-
-    it("shows the bulk actions disabled with a hint when no scope is selected", async () => {
+    it("shows the bulk actions disabled with a hint when no list is selected", async () => {
       renderWithClient(<SuggestionsPage />);
 
       await waitFor(() => expect(screen.getByText("No suggestions yet.")).toBeInTheDocument());
       expect(
-        screen.getByText(/Select a list or Shared above to move or delete/)
+        screen.getByText(/Select a list above to move or delete/)
       ).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Delete all suggestions in this scope" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: /Move all suggestions in this scope/ })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Delete all suggestions in this list" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Move all suggestions in this list/ })).toBeDisabled();
     });
 
-    it("deletes shared suggestions after confirming", async () => {
-      const user = userEvent.setup();
-      mockSharedDelete.mockResolvedValueOnce(undefined);
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByLabelText("Filter by list")).toBeInTheDocument());
-      await user.selectOptions(screen.getByLabelText("Filter by list"), "shared");
-
-      const deleteButton = screen.getByRole("button", { name: "Delete all suggestions in this scope" });
-      await waitFor(() => expect(deleteButton).toBeEnabled());
-      await user.click(deleteButton);
-
-      expect(screen.getByText("Remove all shared suggestions?")).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Remove suggestions" }));
-
-      await waitFor(() => {
-        expect(mockSharedDelete).toHaveBeenCalledTimes(1);
-      });
-    });
-
-    it("moves a list's suggestions to another scope and reports the counts", async () => {
+    it("moves a list's suggestions to another list and reports the counts", async () => {
       const user = userEvent.setup();
       mockTransferPost.mockResolvedValueOnce({ moved: 2, dropped: 1 });
       renderWithClient(<SuggestionsPage />);
@@ -710,13 +551,13 @@ describe("SuggestionsPage (household config)", () => {
       await screen.findByRole("option", { name: "Groceries" });
       await user.selectOptions(screen.getByLabelText("Filter by list"), "7");
 
-      await user.click(screen.getByRole("button", { name: /Move all suggestions in this scope/ }));
-      // Destination defaults to Shared (the first option when a specific list is the source).
+      await user.click(screen.getByRole("button", { name: /Move all suggestions in this list/ }));
+      // Destination defaults to the first other list.
       await user.click(screen.getByRole("button", { name: "Move suggestions" }));
 
       await waitFor(() => {
-        expect(mockTransferPost).toHaveBeenCalledWith({ fromShoppingListId: 7, toShoppingListId: null });
-        expect(toast.success).toHaveBeenCalledWith("Moved 2 suggestions to Shared · 1 duplicate dropped.");
+        expect(mockTransferPost).toHaveBeenCalledWith({ fromShoppingListId: 7, toShoppingListId: 8 });
+        expect(toast.success).toHaveBeenCalledWith("Moved 2 suggestions to Hardware · 1 duplicate dropped.");
       });
     });
   });

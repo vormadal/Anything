@@ -38,5 +38,13 @@ public static class McpServerInstructions
         4. A rename that clashes with an existing item is reported, not saved.
            Offer to combine the two with merge_items, which deletes the duplicates
            and needs the user's explicit OK.
+
+        Categories themselves are managed here too (the app has no screen for
+        it): rename_category, delete_category (items become uncategorized; ask
+        first) and reorder_categories, which sets the order sections appear in
+        on a shopping list.
+
+        Every item belongs to one shopping list; the same name on two lists is
+        two items, each with its own category.
         """;
 }

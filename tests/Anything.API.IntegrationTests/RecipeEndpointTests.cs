@@ -563,16 +563,28 @@ public class RecipeEndpointTests : IntegrationTestBase
         Assert.NotNull(suggestions);
         Assert.DoesNotContain(suggestions, r => r.Name == "Boneless chicken breasts");
 
-        // ...but it IS present (uncategorized) in the management views so it can be categorized.
+        // ...but it IS present (uncategorized, on the target list) so it can be categorized.
         var allResponse = await client.GetAsync("/api/shopping-list-recommendations/all", TestContext.Current.CancellationToken);
         var all = await allResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions, TestContext.Current.CancellationToken);
         Assert.NotNull(all);
-        Assert.Contains(all, r => r.Name == "Boneless chicken breasts");
+        var seeded = Assert.Single(all, r => r.Name == "Boneless chicken breasts");
+        Assert.Equal(listId, seeded.ShoppingListId);
+        Assert.Null(seeded.CategoryId);
+    }
 
-        var uncatResponse = await client.GetAsync("/api/shopping-list-recommendations/uncategorized", TestContext.Current.CancellationToken);
-        var uncat = await uncatResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions, TestContext.Current.CancellationToken);
-        Assert.NotNull(uncat);
-        Assert.Contains(uncat, r => r.Name == "Boneless chicken breasts");
+    [Fact]
+    public async Task ImportAndAddIngredient_DoNotCreateRecommendations()
+    {
+        // Recommendations belong to a shopping list, so a recipe on its own seeds none —
+        // they're created when the recipe is added to a list.
+        await ImportRecipeAsync("Stew", [("Imported carrot", 2m, null)]);
+        var recipe = await CreateRecipeAsync("Soup", null, null);
+        await AddIngredientAsync(recipe.Id, "Typed leek", 1, null, null);
+
+        var client = await GetAuthenticatedHttpClientAsync();
+        var all = await client.GetFromJsonAsync<RecommendationDto[]>("/api/shopping-list-recommendations/all", JsonOptions, TestContext.Current.CancellationToken);
+        Assert.NotNull(all);
+        Assert.DoesNotContain(all, r => r.Name == "Imported carrot" || r.Name == "Typed leek");
     }
 
     [Fact]
@@ -587,19 +599,13 @@ public class RecipeEndpointTests : IntegrationTestBase
         await client.PostAsJsonAsync($"/api/recipes/{recipe.Id}/add-to-shopping-list",
             new { shoppingListId = listId }, TestContext.Current.CancellationToken);
 
-        // Create a category and assign it to the (hidden) recipe recommendation.
-        var catResponse = await client.PostAsJsonAsync("/api/suggestion-categories",
-            new { name = "Produce" }, TestContext.Current.CancellationToken);
-        var category = await catResponse.Content.ReadFromJsonAsync<CategoryDto>(JsonOptions, TestContext.Current.CancellationToken);
+        // Categorize the (hidden) recipe recommendation, as the MCP connector would.
+        var categoryId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, "Produce");
 
         var allResponse = await client.GetAsync("/api/shopping-list-recommendations/all", TestContext.Current.CancellationToken);
         var all = await allResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions, TestContext.Current.CancellationToken);
         var rec = all!.First(r => r.Name == "Cherry tomatoes");
-
-        var updateResponse = await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
-            new { name = "Cherry tomatoes", preferredUnit = (string?)null, categoryId = category!.Id, includeInSuggestions = false },
-            TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
+        await Factory.SetRecommendationCategoryAsync(rec.Id, categoryId);
 
         // Categorizing it must not leak it into suggestions.
         var suggestionsResponse = await client.GetAsync("/api/shopping-list-recommendations", TestContext.Current.CancellationToken);
@@ -1094,8 +1100,7 @@ public class RecipeEndpointTests : IntegrationTestBase
     private record RecipeTagExportItemDto(string RecipeName, List<string> Ingredients, List<string> Tags);
     private record ShoppingListDto(int Id, string? Name);
     private record ShoppingListItemDto(int Id, string? Name, bool IsChecked, decimal? Amount, string? Unit);
-    private record RecommendationDto(int Id, string? Name, int? CategoryId = null, bool IncludeInSuggestions = true);
-    private record CategoryDto(int Id, string Name, int SortOrder);
+    private record RecommendationDto(int Id, string? Name, int? CategoryId = null, bool IncludeInSuggestions = true, int ShoppingListId = 0);
     private record ParsedRecipeDto(string Name, string? Link, List<ParsedIngredientDto> Ingredients, List<ParsedStepDto> Steps, string? ImageUrl);
     private record ParsedIngredientDto(decimal? Amount, string? Unit, string Name);
     private record ParsedStepDto(int Order, string Text);

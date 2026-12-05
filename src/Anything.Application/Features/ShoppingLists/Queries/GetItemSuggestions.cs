@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Anything.Application.Features.ShoppingLists.Queries;
 
 /// <summary>
-/// Add-box typeahead for one shopping list: the list's own plus shared suggestable recommendations,
+/// Add-box typeahead for one shopping list: the list's suggestable recommendations,
 /// ranked by match and then by how often each was added to <em>this</em> list in the last
 /// <see cref="GetItemSuggestionsHandler.UsageWindowMonths"/> months, with a suggested amount/unit.
 /// A blank search returns the list's most-added items, so the box can show "your usuals" on focus.
@@ -70,7 +70,7 @@ public class GetItemSuggestionsHandler(
         var recommendations = recommendationRepository.Query().AsNoTracking()
             .Where(r => r.HouseholdId == householdId
                         && r.IncludeInSuggestions
-                        && (r.ShoppingListId == query.ShoppingListId || r.ShoppingListId == null));
+                        && r.ShoppingListId == query.ShoppingListId);
 
         List<ItemSuggestionCandidate> candidates;
         if (string.IsNullOrWhiteSpace(query.Search))
@@ -81,10 +81,10 @@ public class GetItemSuggestionsHandler(
 
             candidates = (await recommendations
                     .Where(r => usedNames.Contains(r.Name.ToLower()))
-                    .Select(r => new { r.Id, r.Name, r.PreferredUnit, r.ShoppingListId })
+                    .Select(r => new { r.Id, r.Name, r.PreferredUnit })
                     .Take(MaxCandidates)
                     .ToListAsync(ct))
-                .Select(r => new ItemSuggestionCandidate(r.Id, r.Name, r.PreferredUnit, r.ShoppingListId != null, 0))
+                .Select(r => new ItemSuggestionCandidate(r.Id, r.Name, r.PreferredUnit, 0))
                 .ToList();
         }
         else
@@ -97,7 +97,6 @@ public class GetItemSuggestionsHandler(
                         r.Id,
                         r.Name,
                         r.PreferredUnit,
-                        r.ShoppingListId,
                         NameContains = EF.Functions.Like(r.Name.ToLower(), containsPattern),
                         NameSimilarity = PgTrigramFunctions.WordSimilarity(search, r.Name),
                     })
@@ -106,7 +105,7 @@ public class GetItemSuggestionsHandler(
                     .ThenByDescending(x => x.NameSimilarity)
                     .Take(MaxCandidates)
                     .ToListAsync(ct))
-                .Select(r => new ItemSuggestionCandidate(r.Id, r.Name, r.PreferredUnit, r.ShoppingListId != null, r.NameSimilarity))
+                .Select(r => new ItemSuggestionCandidate(r.Id, r.Name, r.PreferredUnit, r.NameSimilarity))
                 .ToList();
         }
 

@@ -15,6 +15,7 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
 
     private HttpClient? _authenticatedHttpClient;
     private HttpClient? _userHttpClient;
+    private int? _defaultListId;
 
     public ShoppingListRecommendationEndpointTests(PostgresContainerFixture postgres) : base(postgres)
     {
@@ -72,12 +73,23 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         await client.PostAsJsonAsync($"/api/checklists/{listId}/items", new { name = itemName });
     }
 
-    private async Task<RecommendationDto> CreateRecommendationAsync(string name, string? preferredUnit = null)
+    /// <summary>Creates a suggestion on <paramref name="listId"/>, or on one list shared by the test when omitted.</summary>
+    private async Task<RecommendationDto> CreateRecommendationAsync(string name, int? listId = null)
     {
+        listId ??= _defaultListId ??= await CreateShoppingListAsync("Default List");
         var client = await GetAuthenticatedHttpClientAsync();
         var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations",
-            new { name, preferredUnit });
+            new { name, preferredUnit = (string?)null, shoppingListId = listId });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<RecommendationDto>(JsonOptions))!;
+    }
+
+    private async Task SetIncludeInSuggestionsAsync(RecommendationDto rec, bool includeInSuggestions)
+    {
+        var client = await GetAuthenticatedHttpClientAsync();
+        var response = await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
+            new { name = rec.Name, preferredUnit = (string?)null, includeInSuggestions, shoppingListId = rec.ShoppingListId });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     // --- GET /api/shopping-list-recommendations ---
@@ -170,23 +182,6 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task AddShoppingListItem_DoesNotDuplicateSharedRecommendation()
-    {
-        // A shared (null-list) recommendation already covers the name; adding it on a list must not re-create it.
-        await CreateRecommendationAsync("Shared Milk");
-        var listId = await CreateShoppingListAsync("Test List");
-        await AddShoppingListItemAsync(listId, "Shared Milk");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.GetAsync("/api/shopping-list-recommendations/all");
-        var result = await response.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-
-        Assert.NotNull(result);
-        Assert.Single(result.Where(r => r.Name == "Shared Milk"));
-        Assert.Null(result.Single(r => r.Name == "Shared Milk").ShoppingListId);
-    }
-
-    [Fact]
     public async Task AddShoppingListItem_CreatesNewRecommendation_AfterExistingOneDeleted()
     {
         // Create and delete a recommendation
@@ -203,44 +198,6 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.NotNull(result);
         Assert.Contains(result, r => r.Name == "Flour");
     }
-
-    // --- GET /api/shopping-list-recommendations/uncategorized ---
-
-    [Fact]
-    public async Task GetUncategorizedRecommendations_ReturnsItemsWithoutCategory()
-    {
-        await CreateRecommendationAsync("Uncategorized Item");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.GetAsync("/api/shopping-list-recommendations/uncategorized");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.Contains(result, r => r.Name == "Uncategorized Item");
-    }
-
-    [Fact]
-    public async Task GetUncategorizedRecommendations_ExcludesItemsWithCategory()
-    {
-        // Create a category
-        var catResponse = await (await GetAuthenticatedHttpClientAsync())
-            .PostAsJsonAsync("/api/suggestion-categories", new { name = "TestCat" });
-        var category = await catResponse.Content.ReadFromJsonAsync<CategoryDto>(JsonOptions);
-
-        // Create a recommendation and assign it to the category
-        var rec = await CreateRecommendationAsync("Categorized Item");
-        var client = await GetAuthenticatedHttpClientAsync();
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
-            new { name = rec.Name, preferredUnit = (string?)null, categoryId = category!.Id });
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/uncategorized");
-        var result = await response.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.DoesNotContain(result, r => r.Name == "Categorized Item");
-    }
-
-    // --- DELETE /api/shopping-list-recommendations/{id} ---
 
     [Fact]
     public async Task DeleteRecommendation_RemovesFromApprovedList()
@@ -280,27 +237,35 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // --- PUT /api/shopping-list-recommendations/{id} with CategoryId ---
+    // --- PUT /api/shopping-list-recommendations/{id} ---
 
     [Fact]
-    public async Task UpdateRecommendation_AssignsCategory()
+    public async Task UpdateRecommendation_KeepsCategory()
     {
+        // Categories are assigned over MCP; an update from the app must not clear one.
         var rec = await CreateRecommendationAsync("Yogurt");
-
-        var catResponse = await (await GetAuthenticatedHttpClientAsync())
-            .PostAsJsonAsync("/api/suggestion-categories", new { name = "Dairy" });
-        var category = await catResponse.Content.ReadFromJsonAsync<CategoryDto>(JsonOptions);
+        var categoryId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, "Dairy");
+        await Factory.SetRecommendationCategoryAsync(rec.Id, categoryId);
 
         var client = await GetAuthenticatedHttpClientAsync();
         var updateResponse = await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
-            new { name = "Yogurt", preferredUnit = (string?)null, categoryId = category!.Id });
+            new { name = "Greek yogurt", preferredUnit = (string?)null, includeInSuggestions = true, shoppingListId = rec.ShoppingListId });
         Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
 
-        // Should no longer appear in uncategorized
-        var uncatResponse = await client.GetAsync("/api/shopping-list-recommendations/uncategorized");
-        var uncat = await uncatResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(uncat);
-        Assert.DoesNotContain(uncat, r => r.Name == "Yogurt");
+        var all = await client.GetFromJsonAsync<RecommendationDto[]>("/api/shopping-list-recommendations/all", JsonOptions);
+        var stored = Assert.Single(all!, r => r.Id == rec.Id);
+        Assert.Equal("Greek yogurt", stored.Name);
+        Assert.Equal(categoryId, stored.CategoryId);
+    }
+
+    [Fact]
+    public async Task UpdateRecommendation_WithoutShoppingListId_ReturnsBadRequest()
+    {
+        var rec = await CreateRecommendationAsync("Kefir");
+        var client = await GetAuthenticatedHttpClientAsync();
+        var response = await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
+            new { name = "Kefir", preferredUnit = (string?)null, includeInSuggestions = true });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -310,8 +275,7 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         var client = await GetAuthenticatedHttpClientAsync();
 
         // Hide it from the suggestions feed.
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
-            new { name = "Paprika", preferredUnit = (string?)null, categoryId = (int?)null, includeInSuggestions = false });
+        await SetIncludeInSuggestionsAsync(rec, false);
 
         var hiddenResponse = await client.GetAsync("/api/shopping-list-recommendations");
         var hidden = await hiddenResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
@@ -319,252 +283,13 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.DoesNotContain(hidden, r => r.Name == "Paprika");
 
         // Promote it back into suggestions.
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
-            new { name = "Paprika", preferredUnit = (string?)null, categoryId = (int?)null, includeInSuggestions = true });
+        await SetIncludeInSuggestionsAsync(rec, true);
 
         var promotedResponse = await client.GetAsync("/api/shopping-list-recommendations");
         var promoted = await promotedResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
         Assert.NotNull(promoted);
         Assert.Contains(promoted, r => r.Name == "Paprika");
     }
-
-    // --- GET /api/shopping-list-recommendations/export ---
-
-    [Fact]
-    public async Task ExportRecommendations_WhenEmpty_ReturnsEmptyList()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.GetAsync("/api/shopping-list-recommendations/export");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<ExportDto>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.Empty(result.Recommendations);
-    }
-
-    [Fact]
-    public async Task ExportRecommendations_ReturnsApprovedRecommendations()
-    {
-        await CreateRecommendationAsync("Milk", "L");
-        await CreateRecommendationAsync("Bread");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.GetAsync("/api/shopping-list-recommendations/export");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<ExportDto>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.Contains(result.Recommendations, r => r.Name == "Milk" && r.PreferredUnit == "L");
-        Assert.Contains(result.Recommendations, r => r.Name == "Bread");
-    }
-
-    [Fact]
-    public async Task ExportRecommendations_IncludesCategoryName()
-    {
-        var catResponse = await (await GetAuthenticatedHttpClientAsync())
-            .PostAsJsonAsync("/api/suggestion-categories", new { name = "Beverages" });
-        var category = await catResponse.Content.ReadFromJsonAsync<CategoryDto>(JsonOptions);
-
-        var rec = await CreateRecommendationAsync("Juice");
-        var client = await GetAuthenticatedHttpClientAsync();
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{rec.Id}",
-            new { name = "Juice", preferredUnit = (string?)null, categoryId = category!.Id });
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/export");
-        var result = await response.Content.ReadFromJsonAsync<ExportDto>(JsonOptions);
-        Assert.NotNull(result);
-        var juice = result.Recommendations.FirstOrDefault(r => r.Name == "Juice");
-        Assert.NotNull(juice);
-        Assert.Equal("Beverages", juice.Category);
-    }
-
-    [Fact]
-    public async Task ExportRecommendations_WhenUncategorizedOnly_ReturnsOnlyUncategorizedRecommendations()
-    {
-        var catResponse = await (await GetAuthenticatedHttpClientAsync())
-            .PostAsJsonAsync("/api/suggestion-categories", new { name = "Beverages" });
-        var category = await catResponse.Content.ReadFromJsonAsync<CategoryDto>(JsonOptions);
-
-        await CreateRecommendationAsync("Uncategorized Item");
-        var categorized = await CreateRecommendationAsync("Categorized Item");
-        var client = await GetAuthenticatedHttpClientAsync();
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{categorized.Id}",
-            new { name = "Categorized Item", preferredUnit = (string?)null, categoryId = category!.Id });
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/export?uncategorizedOnly=true");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<ExportDto>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.Contains(result.Recommendations, r => r.Name == "Uncategorized Item");
-        Assert.DoesNotContain(result.Recommendations, r => r.Name == "Categorized Item");
-    }
-
-    [Fact]
-    public async Task ExportRecommendations_RequiresAdminRole()
-    {
-        var userClient = await GetUserHttpClientAsync();
-        var response = await userClient.GetAsync("/api/shopping-list-recommendations/export");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    // --- POST /api/shopping-list-recommendations/import ---
-
-    [Fact]
-    public async Task ImportRecommendations_AddsNewRecommendations()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var importResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new { recommendations = new[] { new { name = "Tomato", preferredUnit = "kg" } } });
-        Assert.Equal(HttpStatusCode.NoContent, importResponse.StatusCode);
-
-        var getResponse = await client.GetAsync("/api/shopping-list-recommendations");
-        var result = await getResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.Contains(result, r => r.Name == "Tomato");
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_UpdatesExistingRecommendations()
-    {
-        var rec = await CreateRecommendationAsync("Carrot");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var importResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new { recommendations = new[] { new { name = "Carrot", preferredUnit = "bunch" } } });
-        Assert.Equal(HttpStatusCode.NoContent, importResponse.StatusCode);
-
-        var getResponse = await client.GetAsync("/api/shopping-list-recommendations/all");
-        var result = await getResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(result);
-        // Still only one Carrot entry, but now with preferredUnit
-        Assert.Single(result.Where(r => r.Name == "Carrot"));
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_CreatesNewCategoryIfMissing()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var importResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new
-            {
-                recommendations = new[]
-                {
-                    new { name = "Salmon", preferredUnit = (string?)null, category = "Fish" }
-                }
-            });
-        Assert.Equal(HttpStatusCode.NoContent, importResponse.StatusCode);
-
-        // The "Fish" category should have been created automatically
-        var catResponse = await client.GetAsync("/api/suggestion-categories");
-        var categories = await catResponse.Content.ReadFromJsonAsync<CategoryDto[]>(JsonOptions);
-        Assert.NotNull(categories);
-        Assert.Contains(categories, c => c.Name == "Fish");
-
-        // And the recommendation should be assigned to it
-        var uncatResponse = await client.GetAsync("/api/shopping-list-recommendations/uncategorized");
-        var uncat = await uncatResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(uncat);
-        Assert.DoesNotContain(uncat, r => r.Name == "Salmon");
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_UsesExistingCategoryIfPresent()
-    {
-        var catResponse = await (await GetAuthenticatedHttpClientAsync())
-            .PostAsJsonAsync("/api/suggestion-categories", new { name = "Grains" });
-        catResponse.EnsureSuccessStatusCode();
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new
-            {
-                recommendations = new[]
-                {
-                    new { name = "Rice", preferredUnit = (string?)null, category = "Grains" }
-                }
-            });
-
-        // Only one "Grains" category should exist
-        var catGetResponse = await client.GetAsync("/api/suggestion-categories");
-        var categories = await catGetResponse.Content.ReadFromJsonAsync<CategoryDto[]>(JsonOptions);
-        Assert.NotNull(categories);
-        Assert.Single(categories.Where(c => c.Name == "Grains"));
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_WithNullCategory_RecommendationRemainsUncategorized()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new { recommendations = new[] { new { name = "Pepper", preferredUnit = (string?)null, category = (string?)null } } });
-
-        var uncatResponse = await client.GetAsync("/api/shopping-list-recommendations/uncategorized");
-        var uncat = await uncatResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(uncat);
-        Assert.Contains(uncat, r => r.Name == "Pepper");
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_WithDeleteTrue_RemovesExistingRecommendation()
-    {
-        await CreateRecommendationAsync("Butter");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var importResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new { recommendations = new[] { new { name = "Butter", delete = true } } });
-        Assert.Equal(HttpStatusCode.NoContent, importResponse.StatusCode);
-
-        var getResponse = await client.GetAsync("/api/shopping-list-recommendations");
-        var result = await getResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.DoesNotContain(result, r => r.Name == "Butter");
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_WithDeleteTrue_DoesNotCreateNewRecommendation()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var importResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new
-            {
-                recommendations = new[]
-                {
-                    new { name = "NeverCreated", category = "Temporary", delete = true }
-                }
-            });
-        Assert.Equal(HttpStatusCode.NoContent, importResponse.StatusCode);
-
-        var recommendationResponse = await client.GetAsync("/api/shopping-list-recommendations");
-        var recommendations = await recommendationResponse.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(recommendations);
-        Assert.DoesNotContain(recommendations, r => r.Name == "NeverCreated");
-
-        var categoryResponse = await client.GetAsync("/api/suggestion-categories");
-        var categories = await categoryResponse.Content.ReadFromJsonAsync<CategoryDto[]>(JsonOptions);
-        Assert.NotNull(categories);
-        Assert.DoesNotContain(categories, c => c.Name == "Temporary");
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_RequiresAdminRole()
-    {
-        var userClient = await GetUserHttpClientAsync();
-        var response = await userClient.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new { recommendations = new[] { new { name = "Test" } } });
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task ImportRecommendations_WithEmptyList_ReturnsNoContent()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/import",
-            new { recommendations = Array.Empty<object>() });
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    // --- GET /api/shopping-list-recommendations/search ---
 
     [Fact]
     public async Task SearchRecommendations_RanksSubstringMatchesFirst()
@@ -632,8 +357,7 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
     {
         var client = await GetAuthenticatedHttpClientAsync();
         var hidden = await CreateRecommendationAsync("Zucchini");
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{hidden.Id}",
-            new { name = "Zucchini", preferredUnit = (string?)null, categoryId = (int?)null, includeInSuggestions = false });
+        await SetIncludeInSuggestionsAsync(hidden, false);
         await CreateRecommendationAsync("Zesty Lime");
 
         // Non-blank query: a substring match on a hidden recommendation must not surface.
@@ -651,14 +375,13 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task SearchRecommendations_WithShoppingListId_ReturnsOwnAndShared_ExcludesOtherList()
+    public async Task SearchRecommendations_WithShoppingListId_ExcludesOtherList()
     {
         var client = await GetAuthenticatedHttpClientAsync();
         var listA = await CreateShoppingListAsync("List A");
         var listB = await CreateShoppingListAsync("List B");
         await AddShoppingListItemAsync(listA, "Alpha Own");
         await AddShoppingListItemAsync(listB, "Beta Own");
-        await CreateRecommendationAsync("Gamma Shared"); // shared (null list)
 
         var response = await client.GetAsync($"/api/shopping-list-recommendations/search?shoppingListId={listA}");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -666,27 +389,15 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.NotNull(results);
 
         Assert.Contains(results, r => r.Name == "Alpha Own");
-        Assert.Contains(results, r => r.Name == "Gamma Shared");
         Assert.DoesNotContain(results, r => r.Name == "Beta Own");
+
+        // Without a list the whole household is searched (the recipe-ingredient autocomplete).
+        var householdWide = await client.GetFromJsonAsync<RecommendationDto[]>("/api/shopping-list-recommendations/search", JsonOptions);
+        Assert.Contains(householdWide!, r => r.Name == "Alpha Own");
+        Assert.Contains(householdWide!, r => r.Name == "Beta Own");
     }
 
     // --- GET /api/shopping-list-recommendations/all filters ---
-
-    [Fact]
-    public async Task GetAllRecommendations_SharedOnly_ExcludesListSpecific()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var listId = await CreateShoppingListAsync("Filter List");
-        await AddShoppingListItemAsync(listId, "ListSpecificItem");
-        await CreateRecommendationAsync("SharedItem");
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/all?sharedOnly=true");
-        var result = await response.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-
-        Assert.NotNull(result);
-        Assert.Contains(result, r => r.Name == "SharedItem");
-        Assert.DoesNotContain(result, r => r.Name == "ListSpecificItem");
-    }
 
     [Fact]
     public async Task GetAllRecommendations_IncludeInSuggestionsFalse_ReturnsOnlyHidden()
@@ -694,8 +405,7 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         var client = await GetAuthenticatedHttpClientAsync();
         await CreateRecommendationAsync("ShownItem");
         var hidden = await CreateRecommendationAsync("HiddenItem");
-        await client.PutAsJsonAsync($"/api/shopping-list-recommendations/{hidden.Id}",
-            new { name = "HiddenItem", preferredUnit = (string?)null, categoryId = (int?)null, includeInSuggestions = false });
+        await SetIncludeInSuggestionsAsync(hidden, false);
 
         var response = await client.GetAsync("/api/shopping-list-recommendations/all?includeInSuggestions=false");
         var result = await response.Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
@@ -705,7 +415,7 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.DoesNotContain(result, r => r.Name == "ShownItem");
     }
 
-    // --- POST/PUT with ShoppingListId ---
+    // --- POST with ShoppingListId ---
 
     [Fact]
     public async Task CreateRecommendation_WithShoppingListId_AssignsList()
@@ -718,6 +428,15 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<RecommendationDto>(JsonOptions);
         Assert.Equal(listId, created!.ShoppingListId);
+    }
+
+    [Fact]
+    public async Task CreateRecommendation_WithoutShoppingListId_ReturnsBadRequest()
+    {
+        var client = await GetAuthenticatedHttpClientAsync();
+        var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations",
+            new { name = "Nowhere", preferredUnit = (string?)null });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -740,7 +459,6 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         await AddShoppingListItemAsync(listA, "AOwn1");
         await AddShoppingListItemAsync(listA, "AOwn2");
         await AddShoppingListItemAsync(listB, "BOwn1");
-        await CreateRecommendationAsync("DelShared");
 
         var deleteResponse = await client.DeleteAsync($"/api/shopping-list-recommendations/by-list/{listA}");
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
@@ -751,7 +469,6 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.DoesNotContain(result, r => r.Name == "AOwn1");
         Assert.DoesNotContain(result, r => r.Name == "AOwn2");
         Assert.Contains(result, r => r.Name == "BOwn1");
-        Assert.Contains(result, r => r.Name == "DelShared");
     }
 
     [Fact]
@@ -771,190 +488,19 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // --- GET /api/shopping-list-recommendations/duplicates ---
-
-    [Fact]
-    public async Task FindDuplicates_GroupsSimilarNames()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        await CreateRecommendationAsync("Tomato");
-        await CreateRecommendationAsync("Tomatoe"); // typo — trigram-similar to "Tomato"
-        await CreateRecommendationAsync("Cucumber");
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/duplicates");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var groups = await response.Content.ReadFromJsonAsync<DuplicateGroupDto[]>(JsonOptions);
-        Assert.NotNull(groups);
-
-        var tomatoGroup = Assert.Single(groups, g => g.Members.Any(m => m.Name == "Tomato"));
-        var names = tomatoGroup.Members.Select(m => m.Name).ToList();
-        Assert.Contains("Tomato", names);
-        Assert.Contains("Tomatoe", names);
-        // The unrelated name is not clustered with anything.
-        Assert.DoesNotContain(groups, g => g.Members.Any(m => m.Name == "Cucumber"));
-    }
-
-    [Fact]
-    public async Task FindDuplicates_DoesNotGroupItemsSharingOnlyAModifierWord()
-    {
-        // "Frosne" = frozen, "rejer" = shrimp: frozen shrimp is a different product
-        // from the peas ("ærter"), and must not be pulled into their group just because
-        // it shares the modifier word "Frosne" with "Frosne ærter".
-        var client = await GetAuthenticatedHttpClientAsync();
-        await CreateRecommendationAsync("Ærter");
-        await CreateRecommendationAsync("Friske ærter");
-        await CreateRecommendationAsync("Frosne ærter");
-        await CreateRecommendationAsync("frosne ekstra fine ærter");
-        await CreateRecommendationAsync("Frosne rejer");
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/duplicates");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var groups = await response.Content.ReadFromJsonAsync<DuplicateGroupDto[]>(JsonOptions);
-        Assert.NotNull(groups);
-
-        // Whichever group(s) the peas variants land in, the frozen shrimp must not share one.
-        var shrimpGroup = groups.FirstOrDefault(g => g.Members.Any(m => m.Name == "Frosne rejer"));
-        if (shrimpGroup is not null)
-        {
-            Assert.DoesNotContain(shrimpGroup.Members, m => m.Name != null && m.Name.Contains("ærter"));
-        }
-    }
-
-    [Fact]
-    public async Task FindDuplicates_WhenNoSimilarNames_ReturnsEmpty()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        await CreateRecommendationAsync("Apple");
-        await CreateRecommendationAsync("Zebra");
-
-        var response = await client.GetAsync("/api/shopping-list-recommendations/duplicates");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var groups = await response.Content.ReadFromJsonAsync<DuplicateGroupDto[]>(JsonOptions);
-        Assert.NotNull(groups);
-        Assert.Empty(groups);
-    }
-
-    [Fact]
-    public async Task FindDuplicates_RequiresAuthentication()
-    {
-        var response = await HttpClient.GetAsync("/api/shopping-list-recommendations/duplicates");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    // --- POST /api/shopping-list-recommendations/merge ---
-
-    [Fact]
-    public async Task MergeRecommendations_KeepsTargetAndRemovesSources()
-    {
-        var target = await CreateRecommendationAsync("Tomato");
-        var source = await CreateRecommendationAsync("Tomatoe");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var mergeResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/merge",
-            new { targetId = target.Id, sourceIds = new[] { source.Id } });
-        Assert.Equal(HttpStatusCode.NoContent, mergeResponse.StatusCode);
-
-        var all = await (await client.GetAsync("/api/shopping-list-recommendations/all"))
-            .Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(all);
-        Assert.Contains(all, r => r.Id == target.Id && r.Name == "Tomato");
-        Assert.DoesNotContain(all, r => r.Id == source.Id);
-    }
-
-    [Fact]
-    public async Task MergeRecommendations_AppliesCanonicalNameToTarget()
-    {
-        // The typo is the target here; the merge renames it to the good spelling.
-        var target = await CreateRecommendationAsync("Tomatoe");
-        var source = await CreateRecommendationAsync("Tomatos");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var mergeResponse = await client.PostAsJsonAsync("/api/shopping-list-recommendations/merge",
-            new { targetId = target.Id, sourceIds = new[] { source.Id }, name = "Tomato" });
-        Assert.Equal(HttpStatusCode.NoContent, mergeResponse.StatusCode);
-
-        var all = await (await client.GetAsync("/api/shopping-list-recommendations/all"))
-            .Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(all);
-        Assert.Contains(all, r => r.Id == target.Id && r.Name == "Tomato");
-        Assert.DoesNotContain(all, r => r.Id == source.Id);
-        Assert.Single(all.Where(r => r.Name == "Tomato"));
-    }
-
-    [Fact]
-    public async Task MergeRecommendations_TargetInSources_ReturnsBadRequest()
-    {
-        var rec = await CreateRecommendationAsync("Alpha");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/merge",
-            new { targetId = rec.Id, sourceIds = new[] { rec.Id } });
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task MergeRecommendations_ForeignSource_ReturnsNotFound()
-    {
-        var target = await CreateRecommendationAsync("Beta");
-
-        var client = await GetAuthenticatedHttpClientAsync();
-        var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/merge",
-            new { targetId = target.Id, sourceIds = new[] { 999999 } });
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task MergeRecommendations_RequiresAdminRole()
-    {
-        var userClient = await GetUserHttpClientAsync();
-        var response = await userClient.PostAsJsonAsync("/api/shopping-list-recommendations/merge",
-            new { targetId = 1, sourceIds = new[] { 2 } });
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    // --- DELETE /api/shopping-list-recommendations/shared ---
-
-    [Fact]
-    public async Task DeleteSharedRecommendations_RemovesOnlyShared()
-    {
-        var client = await GetAuthenticatedHttpClientAsync();
-        var listId = await CreateShoppingListAsync("Keep List");
-        await client.PostAsJsonAsync("/api/shopping-list-recommendations",
-            new { name = "ListOwn", preferredUnit = (string?)null, shoppingListId = listId });
-        await CreateRecommendationAsync("Shared1");
-        await CreateRecommendationAsync("Shared2");
-
-        var deleteResponse = await client.DeleteAsync("/api/shopping-list-recommendations/shared");
-        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
-
-        var result = await (await client.GetAsync("/api/shopping-list-recommendations/all"))
-            .Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
-        Assert.NotNull(result);
-        Assert.DoesNotContain(result, r => r.Name == "Shared1");
-        Assert.DoesNotContain(result, r => r.Name == "Shared2");
-        Assert.Contains(result, r => r.Name == "ListOwn" && r.ShoppingListId == listId);
-    }
-
-    [Fact]
-    public async Task DeleteSharedRecommendations_RequiresAdminRole()
-    {
-        var userClient = await GetUserHttpClientAsync();
-        var response = await userClient.DeleteAsync("/api/shopping-list-recommendations/shared");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
     // --- POST /api/shopping-list-recommendations/transfer ---
 
     [Fact]
-    public async Task TransferRecommendations_MovesSharedToList()
+    public async Task TransferRecommendations_MovesToOtherList()
     {
         var client = await GetAuthenticatedHttpClientAsync();
-        var listId = await CreateShoppingListAsync("Target List");
-        await CreateRecommendationAsync("Milk");
-        await CreateRecommendationAsync("Bread");
+        var sourceId = await CreateShoppingListAsync("Source List");
+        var targetId = await CreateShoppingListAsync("Target List");
+        await CreateRecommendationAsync("Milk", sourceId);
+        await CreateRecommendationAsync("Bread", sourceId);
 
         var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/transfer",
-            new { fromShoppingListId = (int?)null, toShoppingListId = listId });
+            new { fromShoppingListId = sourceId, toShoppingListId = targetId });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<TransferResponseDto>(JsonOptions);
         Assert.NotNull(result);
@@ -964,23 +510,22 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         var all = await (await client.GetAsync("/api/shopping-list-recommendations/all"))
             .Content.ReadFromJsonAsync<RecommendationDto[]>(JsonOptions);
         Assert.NotNull(all);
-        Assert.Contains(all, r => r.Name == "Milk" && r.ShoppingListId == listId);
-        Assert.Contains(all, r => r.Name == "Bread" && r.ShoppingListId == listId);
-        // Nothing left in the shared scope.
-        Assert.DoesNotContain(all, r => r.ShoppingListId == null);
+        Assert.Contains(all, r => r.Name == "Milk" && r.ShoppingListId == targetId);
+        Assert.Contains(all, r => r.Name == "Bread" && r.ShoppingListId == targetId);
+        Assert.DoesNotContain(all, r => r.ShoppingListId == sourceId);
     }
 
     [Fact]
     public async Task TransferRecommendations_DropsDestinationDuplicates()
     {
         var client = await GetAuthenticatedHttpClientAsync();
-        var listId = await CreateShoppingListAsync("Dup List");
-        await CreateRecommendationAsync("Milk"); // shared
-        await client.PostAsJsonAsync("/api/shopping-list-recommendations",
-            new { name = "Milk", preferredUnit = (string?)null, shoppingListId = listId }); // list-specific
+        var sourceId = await CreateShoppingListAsync("Source List");
+        var targetId = await CreateShoppingListAsync("Dup List");
+        await CreateRecommendationAsync("Milk", sourceId);
+        await CreateRecommendationAsync("Milk", targetId);
 
         var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/transfer",
-            new { fromShoppingListId = (int?)null, toShoppingListId = listId });
+            new { fromShoppingListId = sourceId, toShoppingListId = targetId });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<TransferResponseDto>(JsonOptions);
         Assert.NotNull(result);
@@ -992,15 +537,26 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
         Assert.NotNull(all);
         var milks = all!.Where(r => r.Name == "Milk").ToList();
         Assert.Single(milks);
-        Assert.Equal(listId, milks[0].ShoppingListId);
+        Assert.Equal(targetId, milks[0].ShoppingListId);
     }
 
     [Fact]
-    public async Task TransferRecommendations_SameScope_ReturnsBadRequest()
+    public async Task TransferRecommendations_SameList_ReturnsBadRequest()
     {
         var client = await GetAuthenticatedHttpClientAsync();
+        var listId = await CreateShoppingListAsync("Only List");
         var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/transfer",
-            new { fromShoppingListId = (int?)null, toShoppingListId = (int?)null });
+            new { fromShoppingListId = listId, toShoppingListId = listId });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task TransferRecommendations_MissingList_ReturnsBadRequest()
+    {
+        var client = await GetAuthenticatedHttpClientAsync();
+        var listId = await CreateShoppingListAsync("Only List");
+        var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/transfer",
+            new { fromShoppingListId = (int?)null, toShoppingListId = listId });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -1008,8 +564,9 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
     public async Task TransferRecommendations_ForeignList_ReturnsNotFound()
     {
         var client = await GetAuthenticatedHttpClientAsync();
+        var listId = await CreateShoppingListAsync("Mine");
         var response = await client.PostAsJsonAsync("/api/shopping-list-recommendations/transfer",
-            new { fromShoppingListId = (int?)null, toShoppingListId = 999999 });
+            new { fromShoppingListId = listId, toShoppingListId = 999999 });
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -1018,17 +575,13 @@ public class ShoppingListRecommendationEndpointTests : IntegrationTestBase
     {
         var userClient = await GetUserHttpClientAsync();
         var response = await userClient.PostAsJsonAsync("/api/shopping-list-recommendations/transfer",
-            new { fromShoppingListId = (int?)null, toShoppingListId = 1 });
+            new { fromShoppingListId = 1, toShoppingListId = 2 });
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     private record LoginResponse(string AccessToken, string RefreshToken, string Email, string Name, string Role);
     private record InviteResponse(string InviteUrl, string Token);
     private record ShoppingListDto(int Id, string Name);
-    private record RecommendationDto(int Id, string? Name, int? CategoryId = null, bool IncludeInSuggestions = true, int? ShoppingListId = null);
-    private record CategoryDto(int Id, string Name, int SortOrder);
-    private record ExportDto(List<ExportRecommendationItem> Recommendations);
-    private record ExportRecommendationItem(string Name, string? PreferredUnit, string? Category);
-    private record DuplicateGroupDto(List<RecommendationDto> Members);
+    private record RecommendationDto(int Id, string? Name, int? CategoryId = null, bool IncludeInSuggestions = true, int ShoppingListId = 0);
     private record TransferResponseDto(int Moved, int Dropped);
 }

@@ -4,16 +4,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/apiClient";
 import type {
   ShoppingListRecommendation,
-  DuplicateRecommendationGroup,
-  MergeRecommendationsRequest,
   TransferRecommendationsResponse,
 } from "@/lib/api-client/models/index";
 
-export type {
-  DuplicateRecommendationGroup,
-  MergeRecommendationsRequest,
-  TransferRecommendationsResponse,
-};
+export type { TransferRecommendationsResponse };
 
 export function useRecommendations() {
   return useQuery({
@@ -28,8 +22,8 @@ export function useRecommendations() {
  * recommendation list is never loaded client-side just to filter it. Disabled
  * until there is a non-blank query.
  *
- * When `shoppingListId` is given, the typeahead is scoped to that list's own
- * suggestions plus the household's shared (all-list) ones.
+ * When `shoppingListId` is given, the typeahead is scoped to that list's
+ * suggestions; without it the whole household is searched.
  */
 export function useRecommendationSearch(query: string, shoppingListId?: number) {
   const trimmed = query.trim();
@@ -44,33 +38,22 @@ export function useRecommendationSearch(query: string, shoppingListId?: number) 
 }
 
 export interface RecommendationFilters {
-  categoryId?: number;
   shoppingListId?: number;
-  sharedOnly?: boolean;
-  uncategorized?: boolean;
   includeInSuggestions?: boolean;
 }
 
 export function useAllRecommendations(filters: RecommendationFilters = {}) {
-  const { categoryId, shoppingListId, sharedOnly, uncategorized, includeInSuggestions } = filters;
-  const hasFilters =
-    categoryId !== undefined ||
-    shoppingListId !== undefined ||
-    sharedOnly !== undefined ||
-    uncategorized !== undefined ||
-    includeInSuggestions !== undefined;
+  const { shoppingListId, includeInSuggestions } = filters;
+  const hasFilters = shoppingListId !== undefined || includeInSuggestions !== undefined;
 
   return useQuery({
-    queryKey: ["shoppingListRecommendations", "all", categoryId ?? null, shoppingListId ?? null, sharedOnly ?? null, uncategorized ?? null, includeInSuggestions ?? null],
+    queryKey: ["shoppingListRecommendations", "all", shoppingListId ?? null, includeInSuggestions ?? null],
     queryFn: () =>
       apiClient.api.shoppingListRecommendations.all.get(
         hasFilters
           ? {
               queryParameters: {
-                ...(categoryId !== undefined ? { categoryId } : {}),
                 ...(shoppingListId !== undefined ? { shoppingListId } : {}),
-                ...(sharedOnly !== undefined ? { sharedOnly } : {}),
-                ...(uncategorized !== undefined ? { uncategorized } : {}),
                 ...(includeInSuggestions !== undefined ? { includeInSuggestions } : {}),
               },
             }
@@ -79,48 +62,12 @@ export function useAllRecommendations(filters: RecommendationFilters = {}) {
   });
 }
 
-export function useUncategorizedRecommendations() {
-  return useQuery({
-    queryKey: ["shoppingListRecommendations", "uncategorized"],
-    queryFn: () =>
-      apiClient.api.shoppingListRecommendations.uncategorized.get() as Promise<ShoppingListRecommendation[]>,
-  });
-}
-
-/**
- * Scans the household's suggestions for near-duplicate names (typos, plurals)
- * and returns them clustered into groups so a manager can merge each group.
- */
-export function useFindDuplicateRecommendations() {
-  return useQuery({
-    queryKey: ["shoppingListRecommendations", "duplicates"],
-    queryFn: () =>
-      apiClient.api.shoppingListRecommendations.duplicates.get() as Promise<DuplicateRecommendationGroup[]>,
-  });
-}
-
-/**
- * Merges one or more duplicate suggestions into a single canonical one: the
- * target is kept (optionally renamed / recategorised) and the sources are removed.
- */
-export function useMergeRecommendations() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (body: MergeRecommendationsRequest) =>
-      apiClient.api.shoppingListRecommendations.merge.post(body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["shoppingListRecommendations"] });
-    },
-  });
-}
-
 export function useCreateRecommendation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ name, preferredUnit, shoppingListId }: { name: string; preferredUnit?: string | null; shoppingListId?: number | null }) =>
-      apiClient.api.shoppingListRecommendations.post({ name, preferredUnit: preferredUnit ?? null, shoppingListId: shoppingListId ?? null }),
+    mutationFn: ({ name, preferredUnit, shoppingListId }: { name: string; preferredUnit?: string | null; shoppingListId: number }) =>
+      apiClient.api.shoppingListRecommendations.post({ name, preferredUnit: preferredUnit ?? null, shoppingListId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["shoppingListRecommendations"] });
     },
@@ -131,8 +78,9 @@ export function useUpdateRecommendation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, name, preferredUnit, categoryId, includeInSuggestions = true, shoppingListId }: { id: number; name: string; preferredUnit?: string | null; categoryId?: number | null; includeInSuggestions?: boolean; shoppingListId?: number | null }) =>
-      apiClient.api.shoppingListRecommendations.byId(id).put({ name, preferredUnit: preferredUnit ?? null, categoryId: categoryId ?? null, includeInSuggestions, shoppingListId: shoppingListId ?? null }),
+    // No category: it's assigned over MCP, and the server keeps whatever is set.
+    mutationFn: ({ id, name, preferredUnit, includeInSuggestions = true, shoppingListId }: { id: number; name: string; preferredUnit?: string | null; includeInSuggestions?: boolean; shoppingListId: number }) =>
+      apiClient.api.shoppingListRecommendations.byId(id).put({ name, preferredUnit: preferredUnit ?? null, includeInSuggestions, shoppingListId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["shoppingListRecommendations"] });
     },
@@ -151,10 +99,7 @@ export function useDeleteRecommendation() {
   });
 }
 
-/**
- * Removes every suggestion that belongs specifically to a single list. Shared
- * (all-list) suggestions are left untouched.
- */
+/** Removes every suggestion that belongs to a single list. */
 export function useDeleteRecommendationsForList() {
   const queryClient = useQueryClient();
 
@@ -168,30 +113,15 @@ export function useDeleteRecommendationsForList() {
 }
 
 /**
- * Removes every shared (all-list) suggestion for the household. List-specific
- * suggestions are left untouched.
- */
-export function useDeleteSharedRecommendations() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: () => apiClient.api.shoppingListRecommendations.shared.delete(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["shoppingListRecommendations"] });
-    },
-  });
-}
-
-/**
- * Bulk-moves every suggestion from one scope to another (null = shared). A moved
- * suggestion whose name already exists in the destination scope is dropped, not
- * duplicated. Returns how many were moved vs dropped.
+ * Bulk-moves every suggestion from one list to another. A moved suggestion whose
+ * name already exists in the destination list is dropped, not duplicated.
+ * Returns how many were moved vs dropped.
  */
 export function useTransferRecommendations() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ fromShoppingListId, toShoppingListId }: { fromShoppingListId: number | null; toShoppingListId: number | null }) =>
+    mutationFn: ({ fromShoppingListId, toShoppingListId }: { fromShoppingListId: number; toShoppingListId: number }) =>
       apiClient.api.shoppingListRecommendations.transfer.post({ fromShoppingListId, toShoppingListId }) as Promise<TransferRecommendationsResponse>,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["shoppingListRecommendations"] });

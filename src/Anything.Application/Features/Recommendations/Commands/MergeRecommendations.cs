@@ -51,7 +51,7 @@ public class MergeRecommendationsHandler(
 
         // Guard against colliding with the (HouseholdId, ShoppingListId, Name) unique
         // index. The sources are being deleted, so only a *non-merged* row of the same
-        // scope and name is a real conflict.
+        // list and name is a real conflict.
         var conflict = await repository.Query().AnyAsync(r =>
             r.HouseholdId == householdId
             && r.Id != target.Id

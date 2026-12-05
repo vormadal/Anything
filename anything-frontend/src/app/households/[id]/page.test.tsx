@@ -238,13 +238,14 @@ describe('HouseholdDetailPage', () => {
       })
     })
 
-    it('shows Lists group with Suggestions and Suggestion Categories', async () => {
+    it('shows Lists group with Suggestions and no categories card', async () => {
       render(<HouseholdDetailPage />)
       await waitFor(() => {
         expect(screen.getByText('Lists')).toBeInTheDocument()
         expect(screen.getByText('Suggestions')).toBeInTheDocument()
-        expect(screen.getByText('Suggestion Categories')).toBeInTheDocument()
       })
+      // Categories are managed over MCP, so there's no card for them.
+      expect(screen.queryByText('Suggestion Categories')).not.toBeInTheDocument()
     })
 
     it('shows Recipes group with Recipe Tags', async () => {
@@ -260,13 +261,6 @@ describe('HouseholdDetailPage', () => {
       await waitFor(() => screen.getByText('Suggestions'))
       fireEvent.click(screen.getByText('Suggestions'))
       expect(mockPush).toHaveBeenCalledWith('/households/1/lists/suggestions')
-    })
-
-    it('navigates to categories page when Suggestion Categories card is clicked', async () => {
-      render(<HouseholdDetailPage />)
-      await waitFor(() => screen.getByText('Suggestion Categories'))
-      fireEvent.click(screen.getByText('Suggestion Categories'))
-      expect(mockPush).toHaveBeenCalledWith('/households/1/lists/suggestions?tab=categories')
     })
 
     it('navigates to recipe tags page when Recipe Tags card is clicked', async () => {

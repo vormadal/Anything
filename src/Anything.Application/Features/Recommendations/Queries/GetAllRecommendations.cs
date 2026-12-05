@@ -7,15 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Anything.Application.Features.Recommendations.Queries;
 
 /// <summary>
-/// Lists a household's recommendations for the management UI, with optional filters.
+/// Lists a household's recommendations for the management UI and the MCP tools, with optional filters.
 /// </summary>
 /// <param name="CategoryId">Restrict to a single category.</param>
 /// <param name="SuggestableOnly">Only recommendations that appear in autocomplete.</param>
-/// <param name="ShoppingListId">
-/// Restrict to a single list's suggestions plus the shared (null-list) ones. Ignored when
-/// <paramref name="SharedOnly"/> is true.
-/// </param>
-/// <param name="SharedOnly">Only shared (null-list) suggestions.</param>
+/// <param name="ShoppingListId">Restrict to a single list's suggestions.</param>
 /// <param name="Uncategorized">When true, only recommendations with no category.</param>
 /// <param name="IncludeInSuggestions">
 /// Filter by autocomplete visibility (true = shown, false = hidden). Ignored when
@@ -25,7 +21,6 @@ public record GetAllRecommendationsQuery(
     int? CategoryId = null,
     bool SuggestableOnly = false,
     int? ShoppingListId = null,
-    bool SharedOnly = false,
     bool? Uncategorized = null,
     bool? IncludeInSuggestions = null) : IRequest<List<ShoppingListRecommendation>>;
 
@@ -36,11 +31,8 @@ public class GetAllRecommendationsHandler(IRepository<ShoppingListRecommendation
     {
         var q = repository.Query().AsNoTracking().Where(r => r.HouseholdId == householdContext.HouseholdId);
 
-        // List scope: shared-only, or a specific list's own + the shared ones, or (default) everything.
-        if (query.SharedOnly)
-            q = q.Where(r => r.ShoppingListId == null);
-        else if (query.ShoppingListId.HasValue)
-            q = q.Where(r => r.ShoppingListId == query.ShoppingListId || r.ShoppingListId == null);
+        if (query.ShoppingListId.HasValue)
+            q = q.Where(r => r.ShoppingListId == query.ShoppingListId.Value);
 
         if (query.CategoryId.HasValue)
             q = q.Where(r => r.CategoryId == query.CategoryId.Value);

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Anything.Application.Features.Recommendations.Commands;
 
-public record CreateRecommendationCommand(string Name, string? PreferredUnit, int? ShoppingListId = null) : IRequest<IResult>;
+public record CreateRecommendationCommand(string Name, string? PreferredUnit, int ShoppingListId) : IRequest<IResult>;
 
 public class CreateRecommendationHandler(
     IRepository<ShoppingListRecommendation> repository,

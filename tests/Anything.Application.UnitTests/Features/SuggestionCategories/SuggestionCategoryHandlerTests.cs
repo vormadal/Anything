@@ -107,6 +107,7 @@ public class UpdateSuggestionCategoryHandlerTests
 public class DeleteSuggestionCategoryHandlerTests
 {
     private readonly IRepository<SuggestionCategory> _repo = Substitute.For<IRepository<SuggestionCategory>>();
+    private readonly IRepository<ShoppingListRecommendation> _recommendationRepo = Substitute.For<IRepository<ShoppingListRecommendation>>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
     private readonly IHouseholdContext _householdContext = Substitute.For<IHouseholdContext>();
@@ -114,13 +115,17 @@ public class DeleteSuggestionCategoryHandlerTests
     public DeleteSuggestionCategoryHandlerTests()
     {
         _timeProvider.GetUtcNow().Returns(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero));
+        _recommendationRepo.Query().Returns(new List<ShoppingListRecommendation>().AsAsyncQueryable());
     }
+
+    private DeleteSuggestionCategoryHandler CreateHandler() =>
+        new(_repo, _recommendationRepo, _householdContext, _unitOfWork, _timeProvider);
 
     [Fact]
     public async Task Handle_WhenNotFound_ReturnsNotFound()
     {
         _repo.Query().Returns(new List<SuggestionCategory>().AsAsyncQueryable());
-        var handler = new DeleteSuggestionCategoryHandler(_repo, _householdContext, _unitOfWork, _timeProvider);
+        var handler = CreateHandler();
 
         var result = await handler.Handle(new DeleteSuggestionCategoryCommand(1), TestContext.Current.CancellationToken);
 
@@ -131,7 +136,7 @@ public class DeleteSuggestionCategoryHandlerTests
     public async Task Handle_WhenAlreadyDeleted_ReturnsNotFound()
     {
         _repo.Query().Returns(new List<SuggestionCategory> { new SuggestionCategory { Id = 1, Name = "X", DeletedOn = DateTime.UtcNow } }.AsAsyncQueryable());
-        var handler = new DeleteSuggestionCategoryHandler(_repo, _householdContext, _unitOfWork, _timeProvider);
+        var handler = CreateHandler();
 
         var result = await handler.Handle(new DeleteSuggestionCategoryCommand(1), TestContext.Current.CancellationToken);
 
@@ -145,12 +150,28 @@ public class DeleteSuggestionCategoryHandlerTests
         _timeProvider.GetUtcNow().Returns(now);
         var entity = new SuggestionCategory { Id = 1, Name = "X" };
         _repo.Query().Returns(new List<SuggestionCategory> { entity }.AsAsyncQueryable());
-        var handler = new DeleteSuggestionCategoryHandler(_repo, _householdContext, _unitOfWork, _timeProvider);
+        var handler = CreateHandler();
 
         var result = await handler.Handle(new DeleteSuggestionCategoryCommand(1), TestContext.Current.CancellationToken);
 
         Assert.IsType<NoContent>(result);
         Assert.Equal(now.UtcDateTime, entity.DeletedOn);
         await _unitOfWork.Received(1).SaveChanges(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ClearsTheCategoryFromItsSuggestions()
+    {
+        var entity = new SuggestionCategory { Id = 1, Name = "Dairy" };
+        _repo.Query().Returns(new List<SuggestionCategory> { entity }.AsAsyncQueryable());
+        var milk = new ShoppingListRecommendation { Id = 10, Name = "Milk", ShoppingListId = 7, CategoryId = 1 };
+        var bread = new ShoppingListRecommendation { Id = 11, Name = "Bread", ShoppingListId = 7, CategoryId = 2 };
+        _recommendationRepo.Query().Returns(new List<ShoppingListRecommendation> { milk, bread }.AsAsyncQueryable());
+
+        var result = await CreateHandler().Handle(new DeleteSuggestionCategoryCommand(1), TestContext.Current.CancellationToken);
+
+        Assert.IsType<NoContent>(result);
+        Assert.Null(milk.CategoryId);
+        Assert.Equal(2, bread.CategoryId);
     }
 }

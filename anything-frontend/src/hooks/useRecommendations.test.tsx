@@ -8,10 +8,7 @@ import {
   useDeleteRecommendation,
   useDeleteRecommendationsForList,
   useUpdateRecommendation,
-  useDeleteSharedRecommendations,
   useTransferRecommendations,
-  useFindDuplicateRecommendations,
-  useMergeRecommendations,
 } from '@/hooks/useRecommendations'
 
 const mockGet = jest.fn()
@@ -22,11 +19,6 @@ const mockPutFn = jest.fn()
 const mockItemById: jest.Mock = jest.fn(() => ({ delete: mockDeleteFn, put: mockPutFn }))
 const mockByListDelete = jest.fn()
 const mockByShoppingListId: jest.Mock = jest.fn(() => ({ delete: mockByListDelete }))
-const mockExportGet = jest.fn()
-const mockImportPost = jest.fn()
-const mockDuplicatesGet = jest.fn()
-const mockMergePost = jest.fn()
-const mockSharedDelete = jest.fn()
 const mockTransferPost = jest.fn()
 
 jest.mock('@/lib/apiClient', () => ({
@@ -38,11 +30,6 @@ jest.mock('@/lib/apiClient', () => ({
         search: { get: (...args: unknown[]) => mockSearchGet(...args) },
         byId: (...args: unknown[]) => mockItemById(...args),
         byList: { byShoppingListId: (...args: unknown[]) => mockByShoppingListId(...args) },
-        exportEscaped: { get: (...args: unknown[]) => mockExportGet(...args) },
-        importEscaped: { post: (...args: unknown[]) => mockImportPost(...args) },
-        duplicates: { get: (...args: unknown[]) => mockDuplicatesGet(...args) },
-        merge: { post: (...args: unknown[]) => mockMergePost(...args) },
-        shared: { delete: (...args: unknown[]) => mockSharedDelete(...args) },
         transfer: { post: (...args: unknown[]) => mockTransferPost(...args) },
       },
     },
@@ -128,25 +115,14 @@ describe('useRecommendations hooks', () => {
       mockAllGet.mockResolvedValueOnce([])
 
       const { result } = renderHook(
-        () => useAllRecommendations({ shoppingListId: 7, uncategorized: true, includeInSuggestions: false }),
+        () => useAllRecommendations({ shoppingListId: 7, includeInSuggestions: false }),
         { wrapper: createWrapper() }
       )
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true))
       expect(mockAllGet).toHaveBeenCalledWith({
-        queryParameters: { shoppingListId: 7, uncategorized: true, includeInSuggestions: false },
+        queryParameters: { shoppingListId: 7, includeInSuggestions: false },
       })
-    })
-
-    it('passes sharedOnly when the shared filter is selected', async () => {
-      mockAllGet.mockResolvedValueOnce([])
-
-      const { result } = renderHook(() => useAllRecommendations({ sharedOnly: true }), {
-        wrapper: createWrapper(),
-      })
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true))
-      expect(mockAllGet).toHaveBeenCalledWith({ queryParameters: { sharedOnly: true } })
     })
   })
 
@@ -222,11 +198,11 @@ describe('useRecommendations hooks', () => {
       })
 
       await act(async () => {
-        await result.current.mutateAsync({ id: 1, name: 'Milk', preferredUnit: 'L' })
+        await result.current.mutateAsync({ id: 1, name: 'Milk', preferredUnit: 'L', shoppingListId: 7 })
       })
 
       expect(mockItemById).toHaveBeenCalledWith(1)
-      expect(mockPutFn).toHaveBeenCalledWith({ name: 'Milk', preferredUnit: 'L', categoryId: null, includeInSuggestions: true, shoppingListId: null })
+      expect(mockPutFn).toHaveBeenCalledWith({ name: 'Milk', preferredUnit: 'L', includeInSuggestions: true, shoppingListId: 7 })
     })
 
     it('forwards includeInSuggestions when hiding a recommendation from suggestions', async () => {
@@ -237,10 +213,10 @@ describe('useRecommendations hooks', () => {
       })
 
       await act(async () => {
-        await result.current.mutateAsync({ id: 4, name: 'Boneless chicken breasts', categoryId: 2, includeInSuggestions: false })
+        await result.current.mutateAsync({ id: 4, name: 'Boneless chicken breasts', includeInSuggestions: false, shoppingListId: 7 })
       })
 
-      expect(mockPutFn).toHaveBeenCalledWith({ name: 'Boneless chicken breasts', preferredUnit: null, categoryId: 2, includeInSuggestions: false, shoppingListId: null })
+      expect(mockPutFn).toHaveBeenCalledWith({ name: 'Boneless chicken breasts', preferredUnit: null, includeInSuggestions: false, shoppingListId: 7 })
     })
 
     it('forwards shoppingListId when scoping a recommendation to a list', async () => {
@@ -254,7 +230,7 @@ describe('useRecommendations hooks', () => {
         await result.current.mutateAsync({ id: 5, name: 'Milk', shoppingListId: 7 })
       })
 
-      expect(mockPutFn).toHaveBeenCalledWith({ name: 'Milk', preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: 7 })
+      expect(mockPutFn).toHaveBeenCalledWith({ name: 'Milk', preferredUnit: null, includeInSuggestions: true, shoppingListId: 7 })
     })
 
     it('handles update error', async () => {
@@ -266,25 +242,9 @@ describe('useRecommendations hooks', () => {
 
       await expect(
         act(async () => {
-          await result.current.mutateAsync({ id: 1, name: 'Milk' })
+          await result.current.mutateAsync({ id: 1, name: 'Milk', shoppingListId: 7 })
         })
       ).rejects.toThrow('Forbidden')
-    })
-  })
-
-  describe('useDeleteSharedRecommendations', () => {
-    it('deletes shared suggestions', async () => {
-      mockSharedDelete.mockResolvedValueOnce(undefined)
-
-      const { result } = renderHook(() => useDeleteSharedRecommendations(), {
-        wrapper: createWrapper(),
-      })
-
-      await act(async () => {
-        await result.current.mutateAsync()
-      })
-
-      expect(mockSharedDelete).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -298,59 +258,11 @@ describe('useRecommendations hooks', () => {
 
       let response: { moved?: number | null; dropped?: number | null } | undefined
       await act(async () => {
-        response = await result.current.mutateAsync({ fromShoppingListId: null, toShoppingListId: 7 })
+        response = await result.current.mutateAsync({ fromShoppingListId: 3, toShoppingListId: 7 })
       })
 
-      expect(mockTransferPost).toHaveBeenCalledWith({ fromShoppingListId: null, toShoppingListId: 7 })
+      expect(mockTransferPost).toHaveBeenCalledWith({ fromShoppingListId: 3, toShoppingListId: 7 })
       expect(response).toEqual({ moved: 3, dropped: 1 })
-    })
-  })
-
-  describe('useFindDuplicateRecommendations', () => {
-    it('fetches duplicate groups', async () => {
-      const groups = [
-        { members: [{ id: 1, name: 'Tomato' }, { id: 2, name: 'Tomatoe' }] },
-      ]
-      mockDuplicatesGet.mockResolvedValueOnce(groups)
-
-      const { result } = renderHook(() => useFindDuplicateRecommendations(), {
-        wrapper: createWrapper(),
-      })
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true))
-      expect(result.current.data).toEqual(groups)
-      expect(mockDuplicatesGet).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('useMergeRecommendations', () => {
-    it('posts the merge payload', async () => {
-      mockMergePost.mockResolvedValueOnce(undefined)
-
-      const { result } = renderHook(() => useMergeRecommendations(), {
-        wrapper: createWrapper(),
-      })
-
-      const payload = { targetId: 1, sourceIds: [2, 3], name: 'Tomato', categoryId: null }
-      await act(async () => {
-        await result.current.mutateAsync(payload)
-      })
-
-      expect(mockMergePost).toHaveBeenCalledWith(payload)
-    })
-
-    it('handles merge error', async () => {
-      mockMergePost.mockRejectedValueOnce(new Error('Conflict'))
-
-      const { result } = renderHook(() => useMergeRecommendations(), {
-        wrapper: createWrapper(),
-      })
-
-      await expect(
-        act(async () => {
-          await result.current.mutateAsync({ targetId: 1, sourceIds: [2] })
-        })
-      ).rejects.toThrow('Conflict')
     })
   })
 

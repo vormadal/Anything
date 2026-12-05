@@ -85,7 +85,7 @@ public class AddShoppingListItemHandlerTests
         _recommendationRepo.Query().Returns(
             new List<ShoppingListRecommendation>
             {
-                new() { Id = 1, Name = "milk" }
+                new() { Id = 1, Name = "milk", ShoppingListId = 1 }
             }.AsAsyncQueryable());
 
         var handler = CreateHandler();

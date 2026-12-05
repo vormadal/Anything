@@ -147,6 +147,66 @@ public sealed class ShoppingCategoryTools(
         return $"{header}Created category: {created.Id} | {created.Name}";
     }
 
+    [McpServerTool(Name = "rename_category", Title = "Rename category", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Renames a shopping category. Its items keep it.")]
+    public async Task<string> RenameCategory(
+        [Description("Category id, from list_categories.")] int categoryId,
+        [Description("New name, 1-100 characters.")] string name,
+        CancellationToken ct = default)
+    {
+        EnsureCanWrite();
+
+        var trimmed = name.Trim();
+        if (trimmed.Length is 0 or > 100)
+            throw new McpException("Category name must be 1-100 characters.");
+
+        var clash = (await mediator.Send(new GetSuggestionCategoriesQuery(), ct))
+            .FirstOrDefault(c => c.Id != categoryId && string.Equals(c.Name, trimmed, StringComparison.OrdinalIgnoreCase));
+        if (clash is not null)
+            throw new McpException($"Category {clash.Id} is already called '{clash.Name}'.");
+
+        ThrowIfFailed(await mediator.Send(new UpdateSuggestionCategoryCommand(categoryId, trimmed), ct), "The category could not be renamed.");
+        return $"{await Header(ct)}Renamed category {categoryId} to '{trimmed}'.";
+    }
+
+    [McpServerTool(Name = "delete_category", Title = "Delete category", Destructive = true, Idempotent = true, OpenWorld = false)]
+    [Description("Deletes a shopping category. Its items become uncategorized. Always confirm with the user first.")]
+    public async Task<string> DeleteCategory(
+        [Description("Category id, from list_categories.")] int categoryId,
+        CancellationToken ct = default)
+    {
+        EnsureCanWrite();
+
+        ThrowIfFailed(await mediator.Send(new DeleteSuggestionCategoryCommand(categoryId), ct), "The category could not be deleted.");
+        return $"{await Header(ct)}Deleted category {categoryId}; its items are now uncategorized.";
+    }
+
+    [McpServerTool(Name = "reorder_categories", Title = "Reorder categories", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Sets the display order of the shopping categories, which is the order sections appear in on a shopping list (e.g. the walking order through the store). Pass every category id from list_categories, in the new order.")]
+    public async Task<string> ReorderCategories(
+        [Description("All category ids, first section first.")] List<int> categoryIds,
+        CancellationToken ct = default)
+    {
+        EnsureCanWrite();
+
+        var existing = (await mediator.Send(new GetSuggestionCategoriesQuery(), ct)).Select(c => c.Id).ToHashSet();
+        var given = categoryIds.ToHashSet();
+        if (given.Count != categoryIds.Count)
+            throw new McpException("Each category id may appear only once.");
+        if (!given.SetEquals(existing))
+        {
+            var missing = existing.Except(given).Order().ToList();
+            var unknown = given.Except(existing).Order().ToList();
+            var problems = new List<string>();
+            if (missing.Count > 0) problems.Add($"missing ids: {string.Join(", ", missing)}");
+            if (unknown.Count > 0) problems.Add($"unknown ids: {string.Join(", ", unknown)}");
+            throw new McpException($"Pass every category id exactly once ({string.Join("; ", problems)}).");
+        }
+
+        await mediator.Send(new ReorderSuggestionCategoriesCommand(categoryIds), ct);
+        return $"{await Header(ct)}Reordered {categoryIds.Count} categories.";
+    }
+
     [McpServerTool(Name = "set_item_categories", Title = "Set item categories", Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Assigns categories to many shopping items at once (up to 500 per call). Invalid item or category ids are skipped and reported; the rest are saved. Unless the user told you to go ahead, show them the proposed assignments before calling this.")]
     public async Task<string> SetItemCategories(
@@ -173,7 +233,7 @@ public sealed class ShoppingCategoryTools(
     }
 
     [McpServerTool(Name = "rename_items", Title = "Rename items", Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Renames many shopping items at once (up to 500 per call), e.g. to strip notes, quantities or stray characters. Items with the old name on shopping lists are renamed too, so they keep their category and history. A name another item in the same scope already has is refused and reported with that item's id: merge the two with merge_items instead. Unless the user told you to go ahead, show them the old and new names before calling this.")]
+    [Description("Renames many shopping items at once (up to 500 per call), e.g. to strip notes, quantities or stray characters. Items with the old name on shopping lists are renamed too, so they keep their category and history. A name another item on the same list already has is refused and reported with that item's id: merge the two with merge_items instead. Unless the user told you to go ahead, show them the old and new names before calling this.")]
     public async Task<string> RenameItems(
         [Description("The renames to save.")] List<ItemRename> renames,
         CancellationToken ct = default)
@@ -209,11 +269,8 @@ public sealed class ShoppingCategoryTools(
     {
         EnsureCanWrite();
 
-        var result = await mediator.Send(
-            new MergeRecommendationsCommand(keepItemId, mergeItemIds, name, null, null, null), ct);
-
-        if (result is IStatusCodeHttpResult { StatusCode: >= 400 })
-            throw new McpException(result is IValueHttpResult { Value: string error } ? error : "The items could not be merged.");
+        ThrowIfFailed(await mediator.Send(
+            new MergeRecommendationsCommand(keepItemId, mergeItemIds, name, null, null, null), ct), "The items could not be merged.");
 
         return $"{await Header(ct)}Merged {mergeItemIds.Distinct().Count()} item(s) into item {keepItemId}.";
     }
@@ -230,12 +287,11 @@ public sealed class ShoppingCategoryTools(
         if (page.Count == 0)
             return text.ToString();
 
-        text.AppendLine("id | name | preferred unit | scope");
+        text.AppendLine("id | name | preferred unit | list");
         foreach (var item in page)
         {
-            var scope = item.ShoppingListId is null ? "shared" : $"list {item.ShoppingListId}";
             var hidden = item.IncludeInSuggestions ? "" : ", hidden";
-            text.AppendLine($"{item.Id} | {item.Name} | {item.PreferredUnit ?? NoUnit} | {scope}{hidden}");
+            text.AppendLine($"{item.Id} | {item.Name} | {item.PreferredUnit ?? NoUnit} | list {item.ShoppingListId}{hidden}");
         }
 
         if (skip + page.Count < items.Count)
@@ -250,6 +306,12 @@ public sealed class ShoppingCategoryTools(
             .Select(h => h.Name)
             .FirstOrDefaultAsync(ct);
         return $"Household: {name ?? "unknown"} (id {householdContext.HouseholdId})\n";
+    }
+
+    private static void ThrowIfFailed(IResult result, string fallbackMessage)
+    {
+        if (result is IStatusCodeHttpResult { StatusCode: >= 400 })
+            throw new McpException(result is IValueHttpResult { Value: string error } ? error : fallbackMessage);
     }
 
     private bool CanWrite() => HouseholdRoles.IsManager(householdContext.Role);

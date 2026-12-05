@@ -7,7 +7,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Anything.Application.Features.Recommendations.Commands;
 
-public record UpdateRecommendationCommand(int Id, string Name, string? PreferredUnit, int? CategoryId, bool IncludeInSuggestions = true, int? ShoppingListId = null) : IRequest<IResult>;
+/// <summary>
+/// Updates a suggestion's name, unit, visibility and list. The category is deliberately left
+/// alone: it's assigned through the MCP connector (<see cref="SetRecommendationCategoriesCommand"/>).
+/// </summary>
+public record UpdateRecommendationCommand(int Id, string Name, string? PreferredUnit, bool IncludeInSuggestions, int ShoppingListId) : IRequest<IResult>;
 
 public class UpdateRecommendationHandler(
     IRepository<ShoppingListRecommendation> repository,
@@ -30,7 +34,6 @@ public class UpdateRecommendationHandler(
 
         recommendation.Name = command.Name;
         recommendation.PreferredUnit = command.PreferredUnit;
-        recommendation.CategoryId = command.CategoryId;
         recommendation.IncludeInSuggestions = command.IncludeInSuggestions;
         recommendation.ShoppingListId = command.ShoppingListId;
         recommendation.ModifiedOn = timeProvider.GetUtcNow().UtcDateTime;

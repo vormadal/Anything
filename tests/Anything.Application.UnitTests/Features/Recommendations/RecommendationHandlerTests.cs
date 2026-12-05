@@ -28,19 +28,6 @@ public class CreateRecommendationHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenSharedList_CreatesWithNullListId()
-    {
-        ShoppingListRecommendation? added = null;
-        _repo.When(r => r.Add(Arg.Any<ShoppingListRecommendation>())).Do(c => added = c.Arg<ShoppingListRecommendation>());
-
-        var result = await CreateHandler().Handle(new CreateRecommendationCommand("Milk", null), TestContext.Current.CancellationToken);
-
-        Assert.IsType<Created<ShoppingListRecommendation>>(result);
-        Assert.NotNull(added);
-        Assert.Null(added!.ShoppingListId);
-    }
-
-    [Fact]
     public async Task Handle_WhenListBelongsToHousehold_CreatesWithListId()
     {
         _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
@@ -84,7 +71,7 @@ public class UpdateRecommendationHandlerTests
     {
         _repo.Query().Returns(new List<ShoppingListRecommendation>().AsAsyncQueryable());
 
-        var result = await CreateHandler().Handle(new UpdateRecommendationCommand(1, "New", null, null), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new UpdateRecommendationCommand(1, "New", null, true, 7), TestContext.Current.CancellationToken);
 
         Assert.IsType<NotFound<string>>(result);
     }
@@ -94,10 +81,11 @@ public class UpdateRecommendationHandlerTests
     {
         var now = new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
         _timeProvider.GetUtcNow().Returns(now);
-        var entity = new ShoppingListRecommendation { Id = 1, Name = "Old" };
+        var entity = new ShoppingListRecommendation { Id = 1, Name = "Old", ShoppingListId = 7 };
         _repo.Query().Returns(new List<ShoppingListRecommendation> { entity }.AsAsyncQueryable());
+        _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
 
-        var result = await CreateHandler().Handle(new UpdateRecommendationCommand(1, "New", "kg", null), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new UpdateRecommendationCommand(1, "New", "kg", true, 7), TestContext.Current.CancellationToken);
 
         Assert.IsType<NoContent>(result);
         Assert.Equal("New", entity.Name);
@@ -107,13 +95,14 @@ public class UpdateRecommendationHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UpdatesIncludeInSuggestions()
+    public async Task Handle_UpdatesIncludeInSuggestions_AndKeepsCategory()
     {
-        var entity = new ShoppingListRecommendation { Id = 1, Name = "Boneless chicken breasts", IncludeInSuggestions = false };
+        var entity = new ShoppingListRecommendation { Id = 1, Name = "Boneless chicken breasts", IncludeInSuggestions = false, CategoryId = 5, ShoppingListId = 7 };
         _repo.Query().Returns(new List<ShoppingListRecommendation> { entity }.AsAsyncQueryable());
+        _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
 
         var result = await CreateHandler().Handle(
-            new UpdateRecommendationCommand(1, "Boneless chicken breasts", null, 5, IncludeInSuggestions: true),
+            new UpdateRecommendationCommand(1, "Boneless chicken breasts", null, IncludeInSuggestions: true, ShoppingListId: 7),
             TestContext.Current.CancellationToken);
 
         Assert.IsType<NoContent>(result);
@@ -129,7 +118,7 @@ public class UpdateRecommendationHandlerTests
         _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
 
         var result = await CreateHandler().Handle(
-            new UpdateRecommendationCommand(1, "Milk", null, null, IncludeInSuggestions: true, ShoppingListId: 7),
+            new UpdateRecommendationCommand(1, "Milk", null, IncludeInSuggestions: true, ShoppingListId: 7),
             TestContext.Current.CancellationToken);
 
         Assert.IsType<NoContent>(result);
@@ -143,7 +132,7 @@ public class UpdateRecommendationHandlerTests
         _repo.Query().Returns(new List<ShoppingListRecommendation> { entity }.AsAsyncQueryable());
 
         var result = await CreateHandler().Handle(
-            new UpdateRecommendationCommand(1, "Milk", null, null, IncludeInSuggestions: true, ShoppingListId: 999),
+            new UpdateRecommendationCommand(1, "Milk", null, IncludeInSuggestions: true, ShoppingListId: 999),
             TestContext.Current.CancellationToken);
 
         Assert.IsType<NotFound<string>>(result);
@@ -208,16 +197,14 @@ public class DeleteRecommendationsForListHandlerTests
         _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
         var ownA = new ShoppingListRecommendation { Id = 1, Name = "Milk", ShoppingListId = 7 };
         var ownB = new ShoppingListRecommendation { Id = 2, Name = "Eggs", ShoppingListId = 7 };
-        var shared = new ShoppingListRecommendation { Id = 3, Name = "Bread", ShoppingListId = null };
         var otherList = new ShoppingListRecommendation { Id = 4, Name = "Nails", ShoppingListId = 9 };
-        _repo.Query().Returns(new List<ShoppingListRecommendation> { ownA, ownB, shared, otherList }.AsAsyncQueryable());
+        _repo.Query().Returns(new List<ShoppingListRecommendation> { ownA, ownB, otherList }.AsAsyncQueryable());
 
         var result = await CreateHandler().Handle(new DeleteRecommendationsForListCommand(7), TestContext.Current.CancellationToken);
 
         Assert.IsType<NoContent>(result);
         _repo.Received(1).Remove(ownA);
         _repo.Received(1).Remove(ownB);
-        _repo.DidNotReceive().Remove(shared);
         _repo.DidNotReceive().Remove(otherList);
         await _unitOfWork.Received(1).SaveChanges(Arg.Any<CancellationToken>());
     }
@@ -259,36 +246,19 @@ public class GetAllRecommendationsHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenShoppingListId_ReturnsOwnAndShared()
+    public async Task Handle_WhenShoppingListId_ReturnsOnlyThatList()
     {
         _repo.Query().Returns(new List<ShoppingListRecommendation>
         {
             new() { Id = 1, Name = "Own", ShoppingListId = 7 },
-            new() { Id = 2, Name = "Shared", ShoppingListId = null },
             new() { Id = 3, Name = "OtherList", ShoppingListId = 9 }
         }.AsAsyncQueryable());
 
         var result = await new GetAllRecommendationsHandler(_repo, _householdContext)
             .Handle(new GetAllRecommendationsQuery(ShoppingListId: 7), TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, result.Count);
-        Assert.DoesNotContain(result, r => r.Name == "OtherList");
-    }
-
-    [Fact]
-    public async Task Handle_WhenSharedOnly_ReturnsOnlyNullListRows()
-    {
-        _repo.Query().Returns(new List<ShoppingListRecommendation>
-        {
-            new() { Id = 1, Name = "Own", ShoppingListId = 7 },
-            new() { Id = 2, Name = "Shared", ShoppingListId = null }
-        }.AsAsyncQueryable());
-
-        var result = await new GetAllRecommendationsHandler(_repo, _householdContext)
-            .Handle(new GetAllRecommendationsQuery(SharedOnly: true), TestContext.Current.CancellationToken);
-
         Assert.Single(result);
-        Assert.Equal("Shared", result[0].Name);
+        Assert.Equal("Own", result[0].Name);
     }
 
     [Fact]
@@ -330,46 +300,19 @@ public class SearchRecommendationsListScopeTests
     private readonly IHouseholdContext _householdContext = Substitute.For<IHouseholdContext>();
 
     [Fact]
-    public async Task Handle_BlankSearch_WithShoppingListId_ReturnsOwnAndShared()
+    public async Task Handle_BlankSearch_WithShoppingListId_ReturnsOnlyThatList()
     {
         _repo.Query().Returns(new List<ShoppingListRecommendation>
         {
             new() { Id = 1, Name = "Own", ShoppingListId = 7, IncludeInSuggestions = true },
-            new() { Id = 2, Name = "Shared", ShoppingListId = null, IncludeInSuggestions = true },
             new() { Id = 3, Name = "OtherList", ShoppingListId = 9, IncludeInSuggestions = true }
         }.AsAsyncQueryable());
 
         var result = await new SearchRecommendationsHandler(_repo, _householdContext)
             .Handle(new SearchRecommendationsQuery(Search: null, Limit: 20, ShoppingListId: 7), TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, result.Count);
-        Assert.DoesNotContain(result, r => r.Name == "OtherList");
-    }
-}
-
-public class DeleteSharedRecommendationsHandlerTests
-{
-    private readonly IRepository<ShoppingListRecommendation> _repo = Substitute.For<IRepository<ShoppingListRecommendation>>();
-    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly IHouseholdContext _householdContext = Substitute.For<IHouseholdContext>();
-
-    private DeleteSharedRecommendationsHandler CreateHandler() => new(_repo, _householdContext, _unitOfWork);
-
-    [Fact]
-    public async Task Handle_RemovesOnlySharedSuggestions()
-    {
-        var sharedA = new ShoppingListRecommendation { Id = 1, Name = "Milk", ShoppingListId = null };
-        var sharedB = new ShoppingListRecommendation { Id = 2, Name = "Bread", ShoppingListId = null };
-        var listOwn = new ShoppingListRecommendation { Id = 3, Name = "Nails", ShoppingListId = 7 };
-        _repo.Query().Returns(new List<ShoppingListRecommendation> { sharedA, sharedB, listOwn }.AsAsyncQueryable());
-
-        var result = await CreateHandler().Handle(new DeleteSharedRecommendationsCommand(), TestContext.Current.CancellationToken);
-
-        Assert.IsType<NoContent>(result);
-        _repo.Received(1).Remove(sharedA);
-        _repo.Received(1).Remove(sharedB);
-        _repo.DidNotReceive().Remove(listOwn);
-        await _unitOfWork.Received(1).SaveChanges(Arg.Any<CancellationToken>());
+        Assert.Single(result);
+        Assert.Equal("Own", result[0].Name);
     }
 }
 
@@ -386,13 +329,17 @@ public class TransferRecommendationsHandlerTests
     public TransferRecommendationsHandlerTests()
     {
         _timeProvider.GetUtcNow().Returns(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero));
-        _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
+        _listRepo.Query().Returns(new List<ShoppingList>
+        {
+            new() { Id = 3, HouseholdId = 0, Name = "Source" },
+            new() { Id = 7, HouseholdId = 0, Name = "Groceries" },
+        }.AsAsyncQueryable());
     }
 
     [Fact]
-    public async Task Handle_SameScope_ReturnsBadRequest()
+    public async Task Handle_SameList_ReturnsBadRequest()
     {
-        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(null, null), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(7, 7), TestContext.Current.CancellationToken);
 
         Assert.IsType<BadRequest<string>>(result);
         _repo.DidNotReceive().Remove(Arg.Any<ShoppingListRecommendation>());
@@ -402,19 +349,19 @@ public class TransferRecommendationsHandlerTests
     [Fact]
     public async Task Handle_ForeignDestination_ReturnsNotFound()
     {
-        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(null, 999), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(3, 999), TestContext.Current.CancellationToken);
 
         Assert.IsType<NotFound<string>>(result);
     }
 
     [Fact]
-    public async Task Handle_MovesSharedToList()
+    public async Task Handle_MovesToOtherList()
     {
-        var milk = new ShoppingListRecommendation { Id = 1, Name = "Milk", ShoppingListId = null };
-        var bread = new ShoppingListRecommendation { Id = 2, Name = "Bread", ShoppingListId = null };
+        var milk = new ShoppingListRecommendation { Id = 1, Name = "Milk", ShoppingListId = 3 };
+        var bread = new ShoppingListRecommendation { Id = 2, Name = "Bread", ShoppingListId = 3 };
         _repo.Query().Returns(new List<ShoppingListRecommendation> { milk, bread }.AsAsyncQueryable());
 
-        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(null, 7), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(3, 7), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TransferRecommendationsResponse>>(result);
         Assert.Equal(2, ok.Value!.Moved);
@@ -428,16 +375,16 @@ public class TransferRecommendationsHandlerTests
     [Fact]
     public async Task Handle_DropsSourceWhenDestinationHasSameName()
     {
-        var sharedMilk = new ShoppingListRecommendation { Id = 1, Name = "Milk", ShoppingListId = null };
+        var sourceMilk = new ShoppingListRecommendation { Id = 1, Name = "Milk", ShoppingListId = 3 };
         var listMilk = new ShoppingListRecommendation { Id = 2, Name = "Milk", ShoppingListId = 7 };
-        _repo.Query().Returns(new List<ShoppingListRecommendation> { sharedMilk, listMilk }.AsAsyncQueryable());
+        _repo.Query().Returns(new List<ShoppingListRecommendation> { sourceMilk, listMilk }.AsAsyncQueryable());
 
-        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(null, 7), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new TransferRecommendationsCommand(3, 7), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TransferRecommendationsResponse>>(result);
         Assert.Equal(0, ok.Value!.Moved);
         Assert.Equal(1, ok.Value.Dropped);
-        _repo.Received(1).Remove(sharedMilk);
+        _repo.Received(1).Remove(sourceMilk);
         _repo.DidNotReceive().Remove(listMilk);
         await _unitOfWork.Received(1).SaveChanges(Arg.Any<CancellationToken>());
     }
