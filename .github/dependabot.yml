@@ -27,6 +27,15 @@ updates:
       opentelemetry:
         patterns:
           - "OpenTelemetry*"
+      # Catch-all: every remaining minor/patch bump in one PR. Groups match in
+      # order, so the named groups above still get their own PRs, and major
+      # bumps stay individual (they are the ones that need a look).
+      nuget-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # Frontend dependencies
   - package-ecosystem: "npm"
@@ -72,6 +81,20 @@ updates:
           - "next"
           - "eslint-config-next"
           - "@next/*"
+      # A Playwright bump ships a new Chromium, which shifts rendering enough to
+      # fail visual baselines — keep it out of the catch-all so it can't block
+      # unrelated bumps, and regenerate baselines on its PR.
+      playwright:
+        patterns:
+          - "@playwright/test"
+          - "playwright"
+      # Catch-all for the remaining minor/patch bumps (see nuget-minor-patch).
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     ignore:
       - dependency-name: "eslint"
         versions: ["10.x", "11.x"]
@@ -102,3 +125,7 @@ updates:
       prefix: "chore"
       prefix-development: "chore"
       include: "scope"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
