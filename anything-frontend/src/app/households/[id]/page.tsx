@@ -41,6 +41,7 @@ import {
   Ruler,
   ChevronRight,
   Search,
+  Bot,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -362,6 +363,21 @@ export default function HouseholdDetailPage() {
                 icon={Search}
                 title="Search Index"
                 description="What's currently searchable for your household"
+                onClick={(href) => router.push(href)}
+              />
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider px-1 mb-1">
+              Integrations
+            </p>
+            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+              <ConfigCard
+                href={`/households/${householdId}/claude`}
+                icon={Bot}
+                title="Claude"
+                description="Categorize shopping items from Claude"
                 onClick={(href) => router.push(href)}
               />
             </div>

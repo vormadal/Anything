@@ -16,6 +16,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Something> Somethings => Set<Something>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<PersonalAccessToken> PersonalAccessTokens => Set<PersonalAccessToken>();
     public DbSet<UserInvite> UserInvites => Set<UserInvite>();
     public DbSet<InventoryStorageUnit> InventoryStorageUnits => Set<InventoryStorageUnit>();
     public DbSet<InventoryBox> InventoryBoxes => Set<InventoryBox>();

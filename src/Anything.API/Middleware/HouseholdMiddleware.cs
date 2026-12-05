@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Anything.API.Authentication;
 using Anything.API.Authorization;
 using Anything.Application.Services;
 using Anything.Core.Entities;
@@ -33,8 +34,7 @@ public class HouseholdMiddleware(RequestDelegate next)
             return;
         }
 
-        if (!context.Request.Headers.TryGetValue(HouseholdIdHeader, out var headerValue)
-            || !int.TryParse(headerValue, out var householdId))
+        if (!TryResolveHouseholdId(context, out var householdId))
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(new { error = $"Missing or invalid {HouseholdIdHeader} header." });
@@ -66,6 +66,23 @@ public class HouseholdMiddleware(RequestDelegate next)
         householdContext.Role = member.Role;
 
         await next(context);
+    }
+
+    /// <summary>
+    /// A personal access token carries its household as a claim and the header is
+    /// ignored — an MCP client can't send one, and letting it would let a token
+    /// bound to one household reach another the same user belongs to. Everyone
+    /// else (the browser's JWT) uses the header. Membership is checked either way.
+    /// </summary>
+    private static bool TryResolveHouseholdId(HttpContext context, out int householdId)
+    {
+        var claim = context.User.FindFirst(PersonalAccessTokenDefaults.HouseholdIdClaim);
+        if (claim is not null)
+            return int.TryParse(claim.Value, out householdId);
+
+        householdId = 0;
+        return context.Request.Headers.TryGetValue(HouseholdIdHeader, out var headerValue)
+            && int.TryParse(headerValue, out householdId);
     }
 
     private static bool IsExemptPath(PathString path)

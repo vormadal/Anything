@@ -432,6 +432,25 @@ const mockEmptyNoteDetail = {
   modifiedOn: null,
 };
 
+// MCP access tokens (GET/POST /api/personal-access-tokens). The created
+// token is a visibly fake value: the page shows it once, in full.
+const mockPersonalAccessTokens = [
+  {
+    id: 1,
+    name: "Claude on my phone",
+    tokenPrefix: "anyt_3f9a2c",
+    createdOn: "2025-01-10T09:00:00Z",
+    lastUsedOn: "2025-01-14T18:30:00Z",
+  },
+];
+const mockCreatedPersonalAccessToken = {
+  id: 2,
+  name: "Claude",
+  tokenPrefix: "anyt_000000",
+  createdOn: "2025-01-15T09:00:00Z",
+  token: "anyt_" + "0".repeat(64),
+};
+
 // Household search index overview (GET /api/search/overview).
 const mockSearchIndexOverview = {
   totalDocuments: 6,
@@ -918,6 +937,17 @@ async function setupApiMocks(page: Page) {
   await page.route("**/api/search/rebuild-index**", (route) =>
     route.fulfill({ json: { indexed: 42 } })
   );
+
+  // ---- MCP access tokens ----
+  await page.route("**/api/personal-access-tokens**", (route) => {
+    if (route.request().method() === "POST") {
+      route.fulfill({ status: 201, json: mockCreatedPersonalAccessToken });
+    } else if (route.request().method() === "GET") {
+      route.fulfill({ json: mockPersonalAccessTokens });
+    } else {
+      route.fulfill({ status: 204 });
+    }
+  });
 
   // ---- Notes ----
   // General-to-specific (LIFO): the list route first, then the by-id route
@@ -2997,6 +3027,44 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     await expect(page.getByRole("button", { name: /Rebuild/ })).toBeVisible();
     await expect(page).toHaveScreenshot(
       "household-search-index-empty.png",
+      screenshotOptions
+    );
+  });
+
+  // ---- Household Config: Claude (MCP) ----
+
+  test("household claude page - with tokens", async ({ page }) => {
+    await page.goto("/households/1/claude");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("Claude on my phone")).toBeVisible();
+    await expect(page.getByText("Connector URL")).toBeVisible();
+    await expect(page).toHaveScreenshot(
+      "household-claude-with-tokens.png",
+      screenshotOptions
+    );
+  });
+
+  test("household claude page - new token shown once", async ({ page }) => {
+    await page.goto("/households/1/claude");
+    await page.waitForLoadState("networkidle");
+    await new PageActions(page).click("New token");
+    await page.getByRole("button", { name: "Create token" }).click();
+    await expect(page.getByText(/You won.t be able to see it again/)).toBeVisible();
+    await expect(page).toHaveScreenshot(
+      "household-claude-new-token.png",
+      screenshotOptions
+    );
+  });
+
+  test("household claude page - empty state", async ({ page }) => {
+    await page.route("**/api/personal-access-tokens**", (route) =>
+      route.fulfill({ json: [] })
+    );
+    await page.goto("/households/1/claude");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("No tokens yet.")).toBeVisible();
+    await expect(page).toHaveScreenshot(
+      "household-claude-empty.png",
       screenshotOptions
     );
   });

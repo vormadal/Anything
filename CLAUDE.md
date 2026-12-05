@@ -409,6 +409,24 @@ There is deliberately **no cache** in front of it: a 12-hour `IMemoryCache` of t
 tried and removed — the cached query is one list's quarter of rows on an indexed FK, while the
 per-keystroke trigram match (the part that could ever be slow) can't usefully be cached. Measure first.
 
+**MCP** (`/mcp`) — a Model Context Protocol server for Claude custom connectors, today only
+for categorizing and cleaning up shopping-list suggestions (`ShoppingCategoryTools`: `get_household`,
+`list_categories`, `list_uncategorized_items`, `list_items`, `list_all_items`, `create_category`,
+`set_item_categories`, `rename_items`, `merge_items`; the bulk writes are
+`SetRecommendationCategoriesCommand` and `RenameRecommendationsCommand`, merge reuses
+`MergeRecommendationsCommand`). Shopping-list items link to a suggestion **only by name**
+(that's how they get a category and how add-box popularity is counted), so the bulk rename also
+renames matching list items — open and completed — in the suggestion's scope; see its doc
+comment for how a shared rename skips lists with their own same-named suggestion. Merge does
+*not* do this (unchanged UI behaviour), so merged-away names on lists lose their category.
+It authenticates with **personal access tokens** (`/api/personal-access-tokens`: list / create /
+revoke, create is household-manager only): a static `Authorization: Bearer anyt_…` header, which
+Claude's custom connectors support on every surface including mobile, so there is no OAuth server.
+Only a SHA-256 of a token is stored; a token is bound to one user **and one household** and is
+accepted on `/mcp` only. The rules that keep that true (path-split auth scheme, household claim
+in `HouseholdMiddleware`, why the transport must stay stateless) are in
+[`src/Anything.API/agent.md`](src/Anything.API/agent.md).
+
 All endpoints are under `/api/somethings`:
 - `GET /` — List all (non-deleted)
 - `GET /{id}` — Get by ID
