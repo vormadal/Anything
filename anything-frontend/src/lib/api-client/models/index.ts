@@ -759,15 +759,6 @@ export function createCreateRecipeTagRequestFromDiscriminatorValue(parseNode: Pa
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {CreateRecommendationRequest}
- */
-// @ts-ignore
-export function createCreateRecommendationRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoCreateRecommendationRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CreateRenovationProjectRequest}
  */
 // @ts-ignore
@@ -1603,20 +1594,6 @@ export interface CreateRecipeTagRequest extends Parsable {
      * The name property
      */
     name?: string | null;
-}
-export interface CreateRecommendationRequest extends Parsable {
-    /**
-     * The name property
-     */
-    name?: string | null;
-    /**
-     * The preferredUnit property
-     */
-    preferredUnit?: string | null;
-    /**
-     * The shoppingListId property
-     */
-    shoppingListId?: number | null;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2973,19 +2950,6 @@ export function deserializeIntoCreateRecipeStepRequest(createRecipeStepRequest: 
 export function deserializeIntoCreateRecipeTagRequest(createRecipeTagRequest: Partial<CreateRecipeTagRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "name": n => { createRecipeTagRequest.name = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param CreateRecommendationRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoCreateRecommendationRequest(createRecommendationRequest: Partial<CreateRecommendationRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "name": n => { createRecommendationRequest.name = n.getStringValue(); },
-        "preferredUnit": n => { createRecommendationRequest.preferredUnit = n.getStringValue(); },
-        "shoppingListId": n => { createRecommendationRequest.shoppingListId = n.getNumberValue(); },
     }
 }
 /**
@@ -7835,19 +7799,6 @@ export function serializeCreateRecipeStepRequest(writer: SerializationWriter, cr
 export function serializeCreateRecipeTagRequest(writer: SerializationWriter, createRecipeTagRequest: Partial<CreateRecipeTagRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!createRecipeTagRequest || isSerializingDerivedType) { return; }
     writer.writeStringValue("name", createRecipeTagRequest.name);
-}
-/**
- * Serializes information the current object
- * @param CreateRecommendationRequest The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeCreateRecommendationRequest(writer: SerializationWriter, createRecommendationRequest: Partial<CreateRecommendationRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!createRecommendationRequest || isSerializingDerivedType) { return; }
-    writer.writeStringValue("name", createRecommendationRequest.name);
-    writer.writeStringValue("preferredUnit", createRecommendationRequest.preferredUnit);
-    writer.writeNumberValue("shoppingListId", createRecommendationRequest.shoppingListId);
 }
 /**
  * Serializes information the current object
