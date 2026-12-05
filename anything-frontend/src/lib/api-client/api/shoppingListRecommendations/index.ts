@@ -8,23 +8,11 @@ import { AllRequestBuilderRequestsMetadata, type AllRequestBuilder } from './all
 // @ts-ignore
 import { ByListRequestBuilderNavigationMetadata, type ByListRequestBuilder } from './byList/index';
 // @ts-ignore
-import { DuplicatesRequestBuilderRequestsMetadata, type DuplicatesRequestBuilder } from './duplicates/index';
-// @ts-ignore
-import { ExportRequestBuilderRequestsMetadata, type ExportRequestBuilder } from './exportEscaped/index';
-// @ts-ignore
-import { ImportRequestBuilderRequestsMetadata, type ImportRequestBuilder } from './importEscaped/index';
-// @ts-ignore
 import { ShoppingListRecommendationsItemRequestBuilderRequestsMetadata, type ShoppingListRecommendationsItemRequestBuilder } from './item/index';
-// @ts-ignore
-import { MergeRequestBuilderRequestsMetadata, type MergeRequestBuilder } from './merge/index';
 // @ts-ignore
 import { SearchRequestBuilderRequestsMetadata, type SearchRequestBuilder } from './search/index';
 // @ts-ignore
-import { SharedRequestBuilderRequestsMetadata, type SharedRequestBuilder } from './shared/index';
-// @ts-ignore
 import { TransferRequestBuilderRequestsMetadata, type TransferRequestBuilder } from './transfer/index';
-// @ts-ignore
-import { type UncategorizedRequestBuilder, UncategorizedRequestBuilderRequestsMetadata } from './uncategorized/index';
 // @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
@@ -41,37 +29,13 @@ export interface ShoppingListRecommendationsRequestBuilder extends BaseRequestBu
      */
     get byList(): ByListRequestBuilder;
     /**
-     * The duplicates property
-     */
-    get duplicates(): DuplicatesRequestBuilder;
-    /**
-     * The export property
-     */
-    get exportEscaped(): ExportRequestBuilder;
-    /**
-     * The import property
-     */
-    get importEscaped(): ImportRequestBuilder;
-    /**
-     * The merge property
-     */
-    get merge(): MergeRequestBuilder;
-    /**
      * The search property
      */
     get search(): SearchRequestBuilder;
     /**
-     * The shared property
-     */
-    get shared(): SharedRequestBuilder;
-    /**
      * The transfer property
      */
     get transfer(): TransferRequestBuilder;
-    /**
-     * The uncategorized property
-     */
-    get uncategorized(): UncategorizedRequestBuilder;
     /**
      * Gets an item from the ApiSdk.api.shoppingListRecommendations.item collection
      * @param id Unique identifier of the item
@@ -120,29 +84,11 @@ export const ShoppingListRecommendationsRequestBuilderNavigationMetadata: Record
     byList: {
         navigationMetadata: ByListRequestBuilderNavigationMetadata,
     },
-    duplicates: {
-        requestsMetadata: DuplicatesRequestBuilderRequestsMetadata,
-    },
-    exportEscaped: {
-        requestsMetadata: ExportRequestBuilderRequestsMetadata,
-    },
-    importEscaped: {
-        requestsMetadata: ImportRequestBuilderRequestsMetadata,
-    },
-    merge: {
-        requestsMetadata: MergeRequestBuilderRequestsMetadata,
-    },
     search: {
         requestsMetadata: SearchRequestBuilderRequestsMetadata,
     },
-    shared: {
-        requestsMetadata: SharedRequestBuilderRequestsMetadata,
-    },
     transfer: {
         requestsMetadata: TransferRequestBuilderRequestsMetadata,
-    },
-    uncategorized: {
-        requestsMetadata: UncategorizedRequestBuilderRequestsMetadata,
     },
 };
 /**

@@ -46,8 +46,6 @@ import { ShoppingListRecommendationsRequestBuilderNavigationMetadata, ShoppingLi
 // @ts-ignore
 import { SomethingsRequestBuilderNavigationMetadata, SomethingsRequestBuilderRequestsMetadata, type SomethingsRequestBuilder } from './somethings/index';
 // @ts-ignore
-import { SuggestionCategoriesRequestBuilderNavigationMetadata, SuggestionCategoriesRequestBuilderRequestsMetadata, type SuggestionCategoriesRequestBuilder } from './suggestionCategories/index';
-// @ts-ignore
 import { type UnitsRequestBuilder, UnitsRequestBuilderNavigationMetadata, UnitsRequestBuilderRequestsMetadata } from './units/index';
 // @ts-ignore
 import { type VendorsRequestBuilder, VendorsRequestBuilderNavigationMetadata, VendorsRequestBuilderRequestsMetadata } from './vendors/index';
@@ -146,10 +144,6 @@ export interface ApiRequestBuilder extends BaseRequestBuilder<ApiRequestBuilder>
      * The somethings property
      */
     get somethings(): SomethingsRequestBuilder;
-    /**
-     * The suggestionCategories property
-     */
-    get suggestionCategories(): SuggestionCategoriesRequestBuilder;
     /**
      * The units property
      */
@@ -250,10 +244,6 @@ export const ApiRequestBuilderNavigationMetadata: Record<Exclude<keyof ApiReques
     somethings: {
         requestsMetadata: SomethingsRequestBuilderRequestsMetadata,
         navigationMetadata: SomethingsRequestBuilderNavigationMetadata,
-    },
-    suggestionCategories: {
-        requestsMetadata: SuggestionCategoriesRequestBuilderRequestsMetadata,
-        navigationMetadata: SuggestionCategoriesRequestBuilderNavigationMetadata,
     },
     units: {
         requestsMetadata: UnitsRequestBuilderRequestsMetadata,
