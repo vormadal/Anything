@@ -10,6 +10,10 @@ namespace Anything.Database.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // The shared scope (ShoppingListId IS NULL) was removed. Its rows are
+            // deleted, not migrated, before the column becomes required.
+            migrationBuilder.Sql("DELETE FROM \"ShoppingListRecommendations\" WHERE \"ShoppingListId\" IS NULL;");
+
             migrationBuilder.DropIndex(
                 name: "IX_ShoppingListRecommendations_HouseholdId_Name_Shared",
                 table: "ShoppingListRecommendations");
