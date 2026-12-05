@@ -1980,7 +1980,7 @@ namespace Anything.Database.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<int?>("ShoppingListId")
+                    b.Property<int>("ShoppingListId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -1994,15 +1994,9 @@ namespace Anything.Database.Migrations
 
                     b.HasIndex("ShoppingListId");
 
-                    b.HasIndex("HouseholdId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("IX_ShoppingListRecommendations_HouseholdId_Name_Shared")
-                        .HasFilter("\"ShoppingListId\" IS NULL");
-
                     b.HasIndex("HouseholdId", "ShoppingListId", "Name")
                         .IsUnique()
-                        .HasDatabaseName("IX_ShoppingListRecommendations_HouseholdId_ShoppingListId_Name")
-                        .HasFilter("\"ShoppingListId\" IS NOT NULL");
+                        .HasDatabaseName("IX_ShoppingListRecommendations_HouseholdId_ShoppingListId_Name");
 
                     b.ToTable("ShoppingListRecommendations");
                 });
@@ -2704,7 +2698,8 @@ namespace Anything.Database.Migrations
                     b.HasOne("Anything.Core.Entities.ShoppingList", "ShoppingList")
                         .WithMany()
                         .HasForeignKey("ShoppingListId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Category");
 
