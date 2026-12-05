@@ -11,45 +11,6 @@ using Xunit;
 
 namespace Anything.Application.UnitTests.Features.Recommendations;
 
-public class CreateRecommendationHandlerTests
-{
-    private readonly IRepository<ShoppingListRecommendation> _repo = Substitute.For<IRepository<ShoppingListRecommendation>>();
-    private readonly IRepository<ShoppingList> _listRepo = Substitute.For<IRepository<ShoppingList>>();
-    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
-    private readonly IHouseholdContext _householdContext = Substitute.For<IHouseholdContext>();
-
-    private CreateRecommendationHandler CreateHandler() => new(_repo, _listRepo, _householdContext, _unitOfWork, _timeProvider);
-
-    public CreateRecommendationHandlerTests()
-    {
-        _timeProvider.GetUtcNow().Returns(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero));
-        _listRepo.Query().Returns(new List<ShoppingList>().AsAsyncQueryable());
-    }
-
-    [Fact]
-    public async Task Handle_WhenListBelongsToHousehold_CreatesWithListId()
-    {
-        _listRepo.Query().Returns(new List<ShoppingList> { new() { Id = 7, HouseholdId = 0, Name = "Groceries" } }.AsAsyncQueryable());
-        ShoppingListRecommendation? added = null;
-        _repo.When(r => r.Add(Arg.Any<ShoppingListRecommendation>())).Do(c => added = c.Arg<ShoppingListRecommendation>());
-
-        var result = await CreateHandler().Handle(new CreateRecommendationCommand("Milk", null, ShoppingListId: 7), TestContext.Current.CancellationToken);
-
-        Assert.IsType<Created<ShoppingListRecommendation>>(result);
-        Assert.Equal(7, added!.ShoppingListId);
-    }
-
-    [Fact]
-    public async Task Handle_WhenListNotInHousehold_ReturnsNotFound()
-    {
-        var result = await CreateHandler().Handle(new CreateRecommendationCommand("Milk", null, ShoppingListId: 999), TestContext.Current.CancellationToken);
-
-        Assert.IsType<NotFound<string>>(result);
-        _repo.DidNotReceive().Add(Arg.Any<ShoppingListRecommendation>());
-    }
-}
-
 public class UpdateRecommendationHandlerTests
 {
     private readonly IRepository<ShoppingListRecommendation> _repo = Substitute.For<IRepository<ShoppingListRecommendation>>();

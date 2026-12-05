@@ -8,7 +8,6 @@ const mockAllGet = jest.fn();
 const mockChecklistsGet = jest.fn();
 const mockDeleteFn = jest.fn();
 const mockUpdatePut = jest.fn();
-const mockCreatePost = jest.fn();
 const mockByListDelete = jest.fn();
 const mockTransferPost = jest.fn();
 const mockItemById = jest.fn((id: number) => ({
@@ -24,7 +23,6 @@ jest.mock("@/lib/apiClient", () => ({
     api: {
       shoppingListRecommendations: {
         all: { get: (...args: unknown[]) => mockAllGet(...args) },
-        post: (...args: unknown[]) => mockCreatePost(...args),
         byId: (id: number) => mockItemById(id),
         byList: { byShoppingListId: (id: number) => mockByShoppingListId(id) },
         transfer: { post: (...args: unknown[]) => mockTransferPost(...args) },
@@ -98,7 +96,7 @@ describe("SuggestionsPage (household config)", () => {
       renderWithClient(<SuggestionsPage />);
 
       await waitFor(() => {
-        expect(screen.getByText("No suggestions yet.")).toBeInTheDocument();
+        expect(screen.getByText(/^No suggestions yet\./)).toBeInTheDocument();
       });
     });
   });
@@ -115,7 +113,7 @@ describe("SuggestionsPage (household config)", () => {
       renderWithClient(<SuggestionsPage />);
 
       await waitFor(() => {
-        expect(screen.getByText("No suggestions yet.")).toBeInTheDocument();
+        expect(screen.getByText(/^No suggestions yet\./)).toBeInTheDocument();
       });
     });
   });
@@ -297,100 +295,14 @@ describe("SuggestionsPage (household config)", () => {
     });
   });
 
-  describe("Create Suggestion", () => {
-    beforeEach(() => {
-      localStorage.setItem("user", adminUser);
-      localStorage.setItem("accessToken", "test-token");
-      mockAllGet.mockResolvedValue([]);
-    });
+  it("offers no way to add a suggestion by hand", async () => {
+    localStorage.setItem("user", adminUser);
+    localStorage.setItem("accessToken", "test-token");
+    mockAllGet.mockResolvedValue([]);
+    renderWithClient(<SuggestionsPage />);
 
-    it("shows create form when clicking New", async () => {
-      const user = userEvent.setup();
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByRole("button", { name: "Create suggestion" })).toBeInTheDocument());
-      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
-
-      expect(screen.getByPlaceholderText("Name")).toBeInTheDocument();
-    });
-
-    it("creates the suggestion on the first list by default", async () => {
-      const user = userEvent.setup();
-      mockCreatePost.mockResolvedValueOnce({ id: 10, name: "Cheese" });
-
-      renderWithClient(<SuggestionsPage />);
-
-      await screen.findByRole("option", { name: "Groceries" });
-      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
-      await user.type(screen.getByPlaceholderText("Name"), "Cheese");
-      await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
-
-      await waitFor(() => {
-        expect(mockCreatePost).toHaveBeenCalledWith({ name: "Cheese", preferredUnit: null, shoppingListId: 7 });
-      });
-    });
-
-    it("creates the suggestion on the list picked in the form", async () => {
-      const user = userEvent.setup();
-      mockCreatePost.mockResolvedValueOnce({ id: 12, name: "Glue" });
-
-      renderWithClient(<SuggestionsPage />);
-
-      await screen.findByRole("option", { name: "Hardware" });
-      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
-      await user.type(screen.getByPlaceholderText("Name"), "Glue");
-      await user.selectOptions(screen.getByLabelText("List for new suggestion"), "8");
-      await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
-
-      await waitFor(() => {
-        expect(mockCreatePost).toHaveBeenCalledWith({ name: "Glue", preferredUnit: null, shoppingListId: 8 });
-      });
-    });
-
-    it("creates a list-specific suggestion when a list is selected", async () => {
-      const user = userEvent.setup();
-      mockCreatePost.mockResolvedValueOnce({ id: 11, name: "Screws" });
-
-      renderWithClient(<SuggestionsPage />);
-
-      await screen.findByRole("option", { name: "Hardware" });
-      await user.selectOptions(screen.getByLabelText("Filter by list"), "8");
-      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
-      await user.type(screen.getByPlaceholderText("Name"), "Screws");
-      await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
-
-      await waitFor(() => {
-        expect(mockCreatePost).toHaveBeenCalledWith({ name: "Screws", preferredUnit: null, shoppingListId: 8 });
-      });
-    });
-
-    it("shows error toast when create fails", async () => {
-      const user = userEvent.setup();
-      mockCreatePost.mockRejectedValueOnce(new Error("Server error"));
-
-      renderWithClient(<SuggestionsPage />);
-
-      await screen.findByRole("option", { name: "Groceries" });
-      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
-      await user.type(screen.getByPlaceholderText("Name"), "Cheese");
-      await user.click(screen.getByRole("button", { name: "Save new suggestion" }));
-
-      await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith("Failed to create suggestion.");
-      });
-    });
-
-    it("hides create form on Cancel", async () => {
-      const user = userEvent.setup();
-      renderWithClient(<SuggestionsPage />);
-
-      await waitFor(() => expect(screen.getByRole("button", { name: "Create suggestion" })).toBeInTheDocument());
-      await user.click(screen.getByRole("button", { name: "Create suggestion" }));
-      expect(screen.getByPlaceholderText("Name")).toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
-      expect(screen.queryByPlaceholderText("Name")).not.toBeInTheDocument();
-    });
+    await screen.findByText(/No suggestions yet/);
+    expect(screen.queryByRole("button", { name: "Create suggestion" })).not.toBeInTheDocument();
   });
 
   describe("Edit Suggestion", () => {
@@ -535,7 +447,7 @@ describe("SuggestionsPage (household config)", () => {
     it("shows the bulk actions disabled with a hint when no list is selected", async () => {
       renderWithClient(<SuggestionsPage />);
 
-      await waitFor(() => expect(screen.getByText("No suggestions yet.")).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText(/^No suggestions yet\./)).toBeInTheDocument());
       expect(
         screen.getByText(/Select a list above to move or delete/)
       ).toBeInTheDocument();

@@ -12,14 +12,13 @@ import {
   useAllRecommendations,
   useDeleteRecommendation,
   useUpdateRecommendation,
-  useCreateRecommendation,
   useDeleteRecommendationsForList,
   useTransferRecommendations,
   type RecommendationFilters,
 } from "@/hooks/useRecommendations";
 import { useShoppingLists } from "@/hooks/useShoppingLists";
 import { toast } from "sonner";
-import { X, Pencil, Plus, Search, ChevronLeft, ChevronRight, Trash2, ArrowRightLeft } from "lucide-react";
+import { X, Pencil, Search, ChevronLeft, ChevronRight, Trash2, ArrowRightLeft } from "lucide-react";
 import { useState, useMemo } from "react";
 import { fuzzyRank } from "@/lib/fuzzy";
 
@@ -160,13 +159,9 @@ export function SuggestionsTab() {
   const [editName, setEditName] = useState("");
   const [editPreferredUnit, setEditPreferredUnit] = useState("");
   const [editIncludeInSuggestions, setEditIncludeInSuggestions] = useState(true);
-  const [showCreateForm, setShowCreateForm] = useState(false);
   const [showClearDialog, setShowClearDialog] = useState(false);
   const [showMoveDialog, setShowMoveDialog] = useState(false);
   const [moveTarget, setMoveTarget] = useState<string>("");
-  const [createName, setCreateName] = useState("");
-  const [createPreferredUnit, setCreatePreferredUnit] = useState("");
-  const [createListId, setCreateListId] = useState<number | null>(null);
 
   const selectedListId = /^\d+$/.test(listFilter) ? Number(listFilter) : undefined;
 
@@ -183,7 +178,6 @@ export function SuggestionsTab() {
   const { data: allLists = [] } = useShoppingLists();
   const deleteRecommendation = useDeleteRecommendation();
   const updateRecommendation = useUpdateRecommendation();
-  const createRecommendation = useCreateRecommendation();
   const deleteForList = useDeleteRecommendationsForList();
   const transferRecommendations = useTransferRecommendations();
 
@@ -232,9 +226,6 @@ export function SuggestionsTab() {
       ? ""
       : listNameById.get(rec.shoppingListId) ?? `List #${rec.shoppingListId}`;
 
-  // New suggestions go to the picked list; it defaults to the filtered list, else the first one.
-  const effectiveCreateListId = createListId ?? selectedListId ?? shoppingLists[0]?.id ?? null;
-
   const handleStartEdit = ({ id, name, preferredUnit, includeInSuggestions }: { id: number; name: string; preferredUnit?: string | null; includeInSuggestions?: boolean | null }) => {
     setEditingId(id);
     setEditName(name);
@@ -270,30 +261,6 @@ export function SuggestionsTab() {
     } catch {
       toast.error("Failed to delete suggestion.");
     }
-  };
-
-  const handleCreate = async () => {
-    if (!createName.trim() || effectiveCreateListId == null) return;
-    try {
-      await createRecommendation.mutateAsync({
-        name: createName.trim(),
-        preferredUnit: createPreferredUnit.trim() || null,
-        shoppingListId: effectiveCreateListId,
-      });
-      setCreateName("");
-      setCreatePreferredUnit("");
-      setCreateListId(null);
-      setShowCreateForm(false);
-    } catch {
-      toast.error("Failed to create suggestion.");
-    }
-  };
-
-  const handleCancelCreate = () => {
-    setCreateName("");
-    setCreatePreferredUnit("");
-    setCreateListId(null);
-    setShowCreateForm(false);
   };
 
   const handleDeleteScope = async () => {
@@ -340,70 +307,13 @@ export function SuggestionsTab() {
 
   const emptyMessage = searchQuery.trim()
     ? "No suggestions match your search."
-    : "No suggestions yet.";
+    : "No suggestions yet. Add items to a shopping list and they show up here.";
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4 gap-2">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Suggestions appear as autocomplete options in shopping lists.
-        </p>
-        <Button
-          size="sm"
-          onClick={() => setShowCreateForm((v) => !v)}
-          aria-label="Create suggestion"
-          className="shrink-0"
-        >
-          <Plus className="h-4 w-4 sm:mr-1" />
-          <span className="hidden sm:inline">New</span>
-        </Button>
-      </div>
-
-      {showCreateForm && (
-        <div className="mb-4 p-3 border border-blue-200 dark:border-blue-700 rounded-md bg-blue-50 dark:bg-blue-900/20 flex flex-col gap-2">
-          <input
-            type="text"
-            value={createName}
-            onChange={(e) => setCreateName(e.target.value)}
-            placeholder="Name"
-            className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            autoFocus
-          />
-          <input
-            type="text"
-            value={createPreferredUnit}
-            onChange={(e) => setCreatePreferredUnit(e.target.value)}
-            placeholder="Preferred unit (optional)"
-            className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          />
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">List</span>
-            <select
-              value={effectiveCreateListId ?? ""}
-              onChange={(e) => setCreateListId(Number(e.target.value))}
-              aria-label="List for new suggestion"
-              className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            >
-              {shoppingLists.map((l) => (
-                <option key={l.id} value={String(l.id)}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex gap-2 justify-end">
-            <Button size="sm" variant="outline" onClick={handleCancelCreate}>Cancel</Button>
-            <Button
-              size="sm"
-              onClick={handleCreate}
-              disabled={!createName.trim() || effectiveCreateListId == null || createRecommendation.isPending}
-              aria-label="Save new suggestion"
-            >
-              Save
-            </Button>
-          </div>
-        </div>
-      )}
+      <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+        Suggestions appear as autocomplete options in shopping lists. Anything added to a list becomes a suggestion for that list.
+      </p>
 
       {/* Filter bar */}
       <div className="flex flex-col gap-3 mb-4">

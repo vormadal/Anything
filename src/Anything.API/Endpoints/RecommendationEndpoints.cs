@@ -22,17 +22,6 @@ public static class RecommendationEndpoints
         .Produces<List<ShoppingListRecommendation>>(StatusCodes.Status200OK)
         .RequireAuthorization();
 
-        group.MapPost("/", async ([FromBody] CreateRecommendationRequest request, IMediator mediator) =>
-        {
-            return await mediator.Send(new CreateRecommendationCommand(request.Name, request.PreferredUnit, request.ShoppingListId!.Value));
-        })
-        .WithName("CreateRecommendation")
-        .Produces<ShoppingListRecommendation>(StatusCodes.Status201Created)
-        .Produces(StatusCodes.Status404NotFound)
-        .WithParameterValidation()
-        .RequireAuthorization()
-        .RequireHouseholdManager();
-
         // Ranked, typo-tolerant search backing the item-suggestion typeahead and
         // the recommendations admin search — avoids loading the whole list client-side.
         // shoppingListId scopes results to that list's suggestions; without it the whole household is searched.

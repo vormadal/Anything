@@ -62,18 +62,6 @@ export function useAllRecommendations(filters: RecommendationFilters = {}) {
   });
 }
 
-export function useCreateRecommendation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ name, preferredUnit, shoppingListId }: { name: string; preferredUnit?: string | null; shoppingListId: number }) =>
-      apiClient.api.shoppingListRecommendations.post({ name, preferredUnit: preferredUnit ?? null, shoppingListId }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["shoppingListRecommendations"] });
-    },
-  });
-}
-
 export function useUpdateRecommendation() {
   const queryClient = useQueryClient();
 

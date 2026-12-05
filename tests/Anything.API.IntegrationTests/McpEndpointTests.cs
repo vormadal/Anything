@@ -191,9 +191,10 @@ public class McpEndpointTests : IntegrationTestBase
     {
         var adminClient = await AdminClientAsync();
         var suffix = Guid.NewGuid().ToString("N");
-        var messy = await CreateRecommendationAsync(adminClient, $"Oat milk (the good one!!) {suffix}");
-        var duplicate = await CreateRecommendationAsync(adminClient, $"Cheese 200g {suffix}");
-        var existing = await CreateRecommendationAsync(adminClient, $"Cheese {suffix}");
+        var listId = await CreateListAsync(adminClient);
+        var messy = await CreateRecommendationAsync(adminClient, $"Oat milk (the good one!!) {suffix}", listId);
+        var duplicate = await CreateRecommendationAsync(adminClient, $"Cheese 200g {suffix}", listId);
+        var existing = await CreateRecommendationAsync(adminClient, $"Cheese {suffix}", listId);
         var created = await CreateTokenAsync(adminClient, "Phone");
         await using var mcp = await ConnectMcpAsync(created.Token);
 
@@ -215,8 +216,9 @@ public class McpEndpointTests : IntegrationTestBase
     {
         var adminClient = await AdminClientAsync();
         var suffix = Guid.NewGuid().ToString("N");
-        var keep = await CreateRecommendationAsync(adminClient, $"Butter {suffix}");
-        var duplicate = await CreateRecommendationAsync(adminClient, $"butter 250g {suffix}");
+        var listId = await CreateListAsync(adminClient);
+        var keep = await CreateRecommendationAsync(adminClient, $"Butter {suffix}", listId);
+        var duplicate = await CreateRecommendationAsync(adminClient, $"butter 250g {suffix}", listId);
         var created = await CreateTokenAsync(adminClient, "Phone");
         await using var mcp = await ConnectMcpAsync(created.Token);
 
@@ -322,16 +324,24 @@ public class McpEndpointTests : IntegrationTestBase
         return (await response.Content.ReadFromJsonAsync<CreatedTokenDto>(JsonOptions, TestContext.Current.CancellationToken))!;
     }
 
-    private static async Task<RecommendationDto> CreateRecommendationAsync(HttpClient client, string name)
+    private static async Task<int> CreateListAsync(HttpClient client)
     {
-        // Every suggestion belongs to a list, so each one gets a fresh list in the caller's household.
-        var listResponse = await client.PostAsJsonAsync("/api/checklists", new { name = $"List {Guid.NewGuid():N}" }, TestContext.Current.CancellationToken);
-        listResponse.EnsureSuccessStatusCode();
-        var list = await listResponse.Content.ReadFromJsonAsync<IdDto>(JsonOptions, TestContext.Current.CancellationToken);
-
-        var response = await client.PostAsJsonAsync(RecommendationsPath, new { name, shoppingListId = list!.Id }, TestContext.Current.CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/checklists", new { name = $"List {Guid.NewGuid():N}" }, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<RecommendationDto>(JsonOptions, TestContext.Current.CancellationToken))!;
+        return (await response.Content.ReadFromJsonAsync<IdDto>(JsonOptions, TestContext.Current.CancellationToken))!.Id;
+    }
+
+    /// <summary>
+    /// Creates a suggestion the only way the app does: by adding an item to a list. Pass
+    /// <paramref name="listId"/> when items must share a list (renames clash per list).
+    /// </summary>
+    private static async Task<RecommendationDto> CreateRecommendationAsync(HttpClient client, string name, int? listId = null)
+    {
+        var id = listId ?? await CreateListAsync(client);
+        var response = await client.PostAsJsonAsync($"/api/checklists/{id}/items", new { name }, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        var all = await client.GetFromJsonAsync<RecommendationDto[]>($"{RecommendationsPath}/all?shoppingListId={id}", JsonOptions, TestContext.Current.CancellationToken);
+        return Assert.Single(all!, r => r.Name == name);
     }
 
     private static async Task<RecommendationDto> GetRecommendationAsync(HttpClient client, int id)

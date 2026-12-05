@@ -2772,18 +2772,6 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     );
   });
 
-  test("household suggestions page - create form with list picker", async ({ page }) => {
-    await page.goto("/households/1/lists/suggestions");
-    await page.waitForLoadState("networkidle");
-    // Every suggestion belongs to a list, so the create form asks which one.
-    await page.getByRole("button", { name: "Create suggestion" }).click();
-    await expect(page.getByLabel("List for new suggestion")).toBeVisible();
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-create-form.png",
-      screenshotOptions
-    );
-  });
-
   test("household suggestions page - filtered by a single list", async ({ page }) => {
     await page.goto("/households/1/lists/suggestions");
     await page.waitForLoadState("networkidle");
