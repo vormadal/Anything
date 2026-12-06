@@ -23,7 +23,6 @@ public class McpEndpointTests : IntegrationTestBase
     private const string TokensPath = "/api/personal-access-tokens";
     private const string McpPath = "/mcp";
     private const string RecommendationsPath = "/api/shopping-list-recommendations";
-    private const string CategoriesPath = "/api/suggestion-categories";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
@@ -68,7 +67,7 @@ public class McpEndpointTests : IntegrationTestBase
         tokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", created.Token);
         tokenClient.DefaultRequestHeaders.Add("X-Household-Id", DefaultHouseholdId.ToString());
 
-        var response = await tokenClient.GetAsync(CategoriesPath, TestContext.Current.CancellationToken);
+        var response = await tokenClient.GetAsync(RecommendationsPath, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -126,6 +125,9 @@ public class McpEndpointTests : IntegrationTestBase
         Assert.Contains("list_all_items", names);
         Assert.Contains("rename_items", names);
         Assert.Contains("merge_items", names);
+        Assert.Contains("rename_category", names);
+        Assert.Contains("delete_category", names);
+        Assert.Contains("reorder_categories", names);
     }
 
     [Fact]
@@ -143,7 +145,7 @@ public class McpEndpointTests : IntegrationTestBase
     public async Task Mcp_SetItemCategories_CategorizesItems()
     {
         var adminClient = await AdminClientAsync();
-        var category = await CreateCategoryAsync(adminClient, $"Dairy {Guid.NewGuid():N}");
+        var categoryId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, $"Dairy {Guid.NewGuid():N}");
         var item = await CreateRecommendationAsync(adminClient, $"Milk {Guid.NewGuid():N}");
         var created = await CreateTokenAsync(adminClient, "Phone");
         await using var mcp = await ConnectMcpAsync(created.Token);
@@ -153,19 +155,19 @@ public class McpEndpointTests : IntegrationTestBase
 
         var text = await CallToolTextAsync(mcp, "set_item_categories", new Dictionary<string, object?>
         {
-            ["assignments"] = Assignments((item.Id, category.Id)),
+            ["assignments"] = Assignments((item.Id, categoryId)),
         });
 
         Assert.Contains("Updated: 1", text);
         var stored = await GetRecommendationAsync(adminClient, item.Id);
-        Assert.Equal(category.Id, stored.CategoryId);
+        Assert.Equal(categoryId, stored.CategoryId);
     }
 
     [Fact]
     public async Task Mcp_SetItemCategories_CannotTouchAnotherHousehold()
     {
         var adminClient = await AdminClientAsync();
-        var category = await CreateCategoryAsync(adminClient, $"Produce {Guid.NewGuid():N}");
+        var categoryId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, $"Produce {Guid.NewGuid():N}");
 
         var otherClient = await OtherHouseholdClientAsync();
         var foreignItem = await CreateRecommendationAsync(otherClient, $"Apples {Guid.NewGuid():N}");
@@ -175,7 +177,7 @@ public class McpEndpointTests : IntegrationTestBase
 
         var text = await CallToolTextAsync(mcp, "set_item_categories", new Dictionary<string, object?>
         {
-            ["assignments"] = Assignments((foreignItem.Id, category.Id)),
+            ["assignments"] = Assignments((foreignItem.Id, categoryId)),
         });
 
         Assert.Contains("Updated: 0", text);
@@ -189,9 +191,10 @@ public class McpEndpointTests : IntegrationTestBase
     {
         var adminClient = await AdminClientAsync();
         var suffix = Guid.NewGuid().ToString("N");
-        var messy = await CreateRecommendationAsync(adminClient, $"Oat milk (the good one!!) {suffix}");
-        var duplicate = await CreateRecommendationAsync(adminClient, $"Cheese 200g {suffix}");
-        var existing = await CreateRecommendationAsync(adminClient, $"Cheese {suffix}");
+        var listId = await CreateListAsync(adminClient);
+        var messy = await CreateRecommendationAsync(adminClient, $"Oat milk (the good one!!) {suffix}", listId);
+        var duplicate = await CreateRecommendationAsync(adminClient, $"Cheese 200g {suffix}", listId);
+        var existing = await CreateRecommendationAsync(adminClient, $"Cheese {suffix}", listId);
         var created = await CreateTokenAsync(adminClient, "Phone");
         await using var mcp = await ConnectMcpAsync(created.Token);
 
@@ -213,8 +216,9 @@ public class McpEndpointTests : IntegrationTestBase
     {
         var adminClient = await AdminClientAsync();
         var suffix = Guid.NewGuid().ToString("N");
-        var keep = await CreateRecommendationAsync(adminClient, $"Butter {suffix}");
-        var duplicate = await CreateRecommendationAsync(adminClient, $"butter 250g {suffix}");
+        var listId = await CreateListAsync(adminClient);
+        var keep = await CreateRecommendationAsync(adminClient, $"Butter {suffix}", listId);
+        var duplicate = await CreateRecommendationAsync(adminClient, $"butter 250g {suffix}", listId);
         var created = await CreateTokenAsync(adminClient, "Phone");
         await using var mcp = await ConnectMcpAsync(created.Token);
 
@@ -234,13 +238,67 @@ public class McpEndpointTests : IntegrationTestBase
     {
         var adminClient = await AdminClientAsync();
         var name = $"Bakery {Guid.NewGuid():N}";
-        var existing = await CreateCategoryAsync(adminClient, name);
+        var existingId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, name);
         var created = await CreateTokenAsync(adminClient, "Phone");
         await using var mcp = await ConnectMcpAsync(created.Token);
 
         var text = await CallToolTextAsync(mcp, "create_category", new Dictionary<string, object?> { ["name"] = name.ToUpperInvariant() });
 
-        Assert.Contains($"Category already exists: {existing.Id}", text);
+        Assert.Contains($"Category already exists: {existingId}", text);
+    }
+
+    [Fact]
+    public async Task Mcp_RenameCategory_RenamesIt()
+    {
+        var adminClient = await AdminClientAsync();
+        var categoryId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, $"Diary {Guid.NewGuid():N}");
+        var newName = $"Dairy {Guid.NewGuid():N}";
+        var created = await CreateTokenAsync(adminClient, "Phone");
+        await using var mcp = await ConnectMcpAsync(created.Token);
+
+        await CallToolTextAsync(mcp, "rename_category", new Dictionary<string, object?>
+        {
+            ["categoryId"] = categoryId,
+            ["name"] = newName,
+        });
+
+        var categories = await CallToolTextAsync(mcp, "list_categories", new Dictionary<string, object?>());
+        Assert.Contains($"{categoryId} | {newName} |", categories);
+    }
+
+    [Fact]
+    public async Task Mcp_DeleteCategory_UncategorizesItsItems()
+    {
+        var adminClient = await AdminClientAsync();
+        var categoryId = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, $"Frozen {Guid.NewGuid():N}");
+        var item = await CreateRecommendationAsync(adminClient, $"Peas {Guid.NewGuid():N}");
+        await Factory.SetRecommendationCategoryAsync(item.Id, categoryId);
+        var created = await CreateTokenAsync(adminClient, "Phone");
+        await using var mcp = await ConnectMcpAsync(created.Token);
+
+        await CallToolTextAsync(mcp, "delete_category", new Dictionary<string, object?> { ["categoryId"] = categoryId });
+
+        var categories = await CallToolTextAsync(mcp, "list_categories", new Dictionary<string, object?>());
+        Assert.DoesNotContain($"{categoryId} |", categories);
+        Assert.Null((await GetRecommendationAsync(adminClient, item.Id)).CategoryId);
+    }
+
+    [Fact]
+    public async Task Mcp_ReorderCategories_SetsDisplayOrder()
+    {
+        var adminClient = await AdminClientAsync();
+        var first = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, "Produce", sortOrder: 0);
+        var second = await Factory.SeedSuggestionCategoryAsync(DefaultHouseholdId, "Dairy", sortOrder: 1);
+        var created = await CreateTokenAsync(adminClient, "Phone");
+        await using var mcp = await ConnectMcpAsync(created.Token);
+
+        await CallToolTextAsync(mcp, "reorder_categories", new Dictionary<string, object?>
+        {
+            ["categoryIds"] = new JsonArray(second, first),
+        });
+
+        var categories = await CallToolTextAsync(mcp, "list_categories", new Dictionary<string, object?>());
+        Assert.True(categories.IndexOf("| Dairy |", StringComparison.Ordinal) < categories.IndexOf("| Produce |", StringComparison.Ordinal));
     }
 
     // --- helpers ---
@@ -266,18 +324,24 @@ public class McpEndpointTests : IntegrationTestBase
         return (await response.Content.ReadFromJsonAsync<CreatedTokenDto>(JsonOptions, TestContext.Current.CancellationToken))!;
     }
 
-    private static async Task<IdDto> CreateCategoryAsync(HttpClient client, string name)
+    private static async Task<int> CreateListAsync(HttpClient client)
     {
-        var response = await client.PostAsJsonAsync(CategoriesPath, new { name }, TestContext.Current.CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/checklists", new { name = $"List {Guid.NewGuid():N}" }, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<IdDto>(JsonOptions, TestContext.Current.CancellationToken))!;
+        return (await response.Content.ReadFromJsonAsync<IdDto>(JsonOptions, TestContext.Current.CancellationToken))!.Id;
     }
 
-    private static async Task<RecommendationDto> CreateRecommendationAsync(HttpClient client, string name)
+    /// <summary>
+    /// Creates a suggestion the only way the app does: by adding an item to a list. Pass
+    /// <paramref name="listId"/> when items must share a list (renames clash per list).
+    /// </summary>
+    private static async Task<RecommendationDto> CreateRecommendationAsync(HttpClient client, string name, int? listId = null)
     {
-        var response = await client.PostAsJsonAsync(RecommendationsPath, new { name }, TestContext.Current.CancellationToken);
+        var id = listId ?? await CreateListAsync(client);
+        var response = await client.PostAsJsonAsync($"/api/checklists/{id}/items", new { name }, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<RecommendationDto>(JsonOptions, TestContext.Current.CancellationToken))!;
+        var all = await client.GetFromJsonAsync<RecommendationDto[]>($"{RecommendationsPath}/all?shoppingListId={id}", JsonOptions, TestContext.Current.CancellationToken);
+        return Assert.Single(all!, r => r.Name == name);
     }
 
     private static async Task<RecommendationDto> GetRecommendationAsync(HttpClient client, int id)

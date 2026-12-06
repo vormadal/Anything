@@ -9,12 +9,12 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface WithShoppingListItemRequestBuilder extends BaseRequestBuilder<WithShoppingListItemRequestBuilder> {
     /**
-     * Remove all suggestions that belong specifically to a single shopping list. Shared suggestions are left untouched.
+     * Remove all suggestions that belong to a single shopping list.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      */
      delete(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<void>;
     /**
-     * Remove all suggestions that belong specifically to a single shopping list. Shared suggestions are left untouched.
+     * Remove all suggestions that belong to a single shopping list.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */

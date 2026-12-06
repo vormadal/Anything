@@ -489,14 +489,14 @@ const mockSeasonalTagRules = [
 
 const mockRecommendations = [
   // shoppingListId null = shared across every list; a number scopes it to one list.
-  { id: 1, name: "Milk", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: null },
-  { id: 2, name: "Bread", isApproved: true, preferredUnit: "loaves", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-  { id: 3, name: "Eggs", isApproved: false, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: null },
+  { id: 1, name: "Milk", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: 1 },
+  { id: 2, name: "Bread", isApproved: true, preferredUnit: "loaves", categoryId: null, includeInSuggestions: true, shoppingListId: 1 },
+  { id: 3, name: "Eggs", isApproved: false, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: 1 },
   // Not present on list 1's mock items, so its suggestion is never filtered out.
-  { id: 4, name: "Butter", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: null },
+  { id: 4, name: "Butter", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: 1 },
   // Recipe-seeded: categorizable for sorting but hidden from autocomplete suggestions.
-  { id: 5, name: "Boneless chicken breasts", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: false, shoppingListId: null },
-  // List-specific suggestions: each shows its list's badge in the management UI.
+  { id: 5, name: "Boneless chicken breasts", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: false, shoppingListId: 1 },
+  // Suggestions on other lists: each shows its list's badge in the management UI.
   { id: 6, name: "Sausages", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: 1 },
   { id: 7, name: "Balloons", isApproved: true, preferredUnit: null, categoryId: null, includeInSuggestions: true, shoppingListId: 2 },
 ];
@@ -866,46 +866,18 @@ async function setupApiMocks(page: Page) {
     });
     route.fulfill({ json: matches });
   });
-  // Management list: mirrors the backend's list-scope + visibility filters so the
-  // filter bar shows realistic results (a list sees its own + shared suggestions).
+  // Management list: mirrors the backend's list + visibility filters so the
+  // filter bar shows realistic results.
   await page.route("**/api/shopping-list-recommendations/all**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     const listId = params.get("shoppingListId");
-    const sharedOnly = params.get("sharedOnly") === "true";
-    const uncategorized = params.get("uncategorized") === "true";
     const includeInSuggestions = params.get("includeInSuggestions");
     let items = mockRecommendations;
-    if (sharedOnly) {
-      items = items.filter((r) => r.shoppingListId == null);
-    } else if (listId != null) {
-      items = items.filter((r) => r.shoppingListId === Number(listId) || r.shoppingListId == null);
-    }
-    if (uncategorized) items = items.filter((r) => r.categoryId == null);
+    if (listId != null) items = items.filter((r) => r.shoppingListId === Number(listId));
     if (includeInSuggestions === "true") items = items.filter((r) => r.includeInSuggestions);
     else if (includeInSuggestions === "false") items = items.filter((r) => !r.includeInSuggestions);
     route.fulfill({ json: items });
   });
-  // Duplicate-review groups for the "Find duplicates" merge dialog. Registered
-  // after the catch-all so it wins for /duplicates. Two typo groups over names
-  // NOT already in mockRecommendations, so the dialog stands on its own.
-  await page.route("**/api/shopping-list-recommendations/duplicates**", (route) =>
-    route.fulfill({ json: [
-      { members: [
-        { id: 201, name: "Tomato", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-        { id: 202, name: "Tomatoe", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-      ] },
-      { members: [
-        { id: 203, name: "Yoghurt", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-        { id: 204, name: "Yogurt", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-      ] },
-    ] })
-  );
-  await page.route("**/api/suggestion-categories/export**", (route) =>
-    route.fulfill({ json: { categories: [] } })
-  );
-  await page.route("**/api/suggestion-categories**", (route) =>
-    route.fulfill({ json: [] })
-  );
   await page.route("**/api/units**", (route) =>
     route.fulfill({ json: mockUnits })
   );
@@ -2763,6 +2735,9 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
   test("household suggestions page - with recommendations", async ({ page }) => {
     await page.goto("/households/1/lists/suggestions");
     await page.waitForLoadState("networkidle");
+    // No duplicate banner, uncategorized marker or tabs: that's all done over MCP now.
+    await expect(page.getByText("Milk")).toBeVisible();
+    await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page).toHaveScreenshot(
       "household-suggestions-with-data.png",
       screenshotOptions
@@ -2800,11 +2775,11 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
   test("household suggestions page - filtered by a single list", async ({ page }) => {
     await page.goto("/households/1/lists/suggestions");
     await page.waitForLoadState("networkidle");
-    // Scope to one list: shows that list's own + shared suggestions, the list
-    // badges, and the enabled bulk scope actions (Move all / Clear list).
+    // Scope to one list: shows that list's suggestions, the list badges, and
+    // the enabled bulk actions (Move all / Clear list).
     await page.getByLabel("Filter by list").selectOption("1");
     await expect(
-      page.getByRole("button", { name: "Delete all suggestions in this scope" })
+      page.getByRole("button", { name: "Delete all suggestions in this list" })
     ).toBeEnabled();
     await expect(page).toHaveScreenshot(
       "household-suggestions-filtered-by-list.png",
@@ -2818,115 +2793,10 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     // Scope to a list, then open the bulk "Move all to…" dialog with its
     // destination picker.
     await page.getByLabel("Filter by list").selectOption("1");
-    await page.getByRole("button", { name: /Move all suggestions in this scope/ }).click();
+    await page.getByRole("button", { name: /Move all suggestions in this list/ }).click();
     await expect(page.getByLabel("Move destination")).toBeVisible();
     await expect(page).toHaveScreenshot(
       "household-suggestions-move-dialog.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - find duplicates overview", async ({ page }) => {
-    await page.goto("/households/1/lists/suggestions");
-    await page.waitForLoadState("networkidle");
-    // Open the duplicate-review dialog: it opens on an overview listing every
-    // near-duplicate group so a manager can start from any one.
-    await page.getByRole("button", { name: "Review duplicate suggestions" }).click();
-    await expect(page.getByText("2 groups to review — pick one to merge.")).toBeVisible();
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-merge-duplicates-overview.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - find duplicates dialog", async ({ page }) => {
-    await page.goto("/households/1/lists/suggestions");
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "Review duplicate suggestions" }).click();
-    // Pick a group from the overview to open its merge editor, where a manager
-    // picks the one to keep and merges the rest into it.
-    await page.getByRole("button", { name: /Tomato, Tomatoe/ }).click();
-    await expect(page.getByText("Group 1 of 2")).toBeVisible();
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-merge-duplicates.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - merge duplicates with a member deselected", async ({ page }) => {
-    // Override with a real-world over-grouped cluster: peas variants plus "Frosne rejer"
-    // (frozen shrimp), which only shares the modifier word "Frosne". Registered in the
-    // test body so it wins over setupApiMocks' /duplicates route.
-    await page.route("**/api/shopping-list-recommendations/duplicates**", (route) =>
-      route.fulfill({ json: [
-        { members: [
-          { id: 301, name: "Frosne ærter", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-          { id: 302, name: "Friske ærter", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-          { id: 303, name: "frosne ekstra fine ærter", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-          { id: 304, name: "Frosne rejer", categoryId: null, includeInSuggestions: true, shoppingListId: null },
-        ] },
-      ] })
-    );
-    await page.goto("/households/1/lists/suggestions");
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "Review duplicate suggestions" }).click();
-    // Open the single over-grouped cluster from the overview.
-    await page.getByRole("button", { name: /Frosne ærter/ }).click();
-    await expect(page.getByText("Group 1 of 1")).toBeVisible();
-    // Exclude the frozen shrimp so only the peas get merged.
-    await page.getByRole("checkbox", { name: "Include Frosne rejer" }).click();
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-merge-duplicates-deselected.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - import & export tab", async ({ page }) => {
-    await page.goto("/households/1/lists/suggestions?tab=import-export");
-    await page.waitForLoadState("networkidle");
-    // The dedicated Import & Export tab: roomy export/import sections plus the
-    // collapsed AI-categorization prompt.
-    await expect(page.getByRole("button", { name: "Import from file" })).toBeVisible();
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-import-export.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - import & export AI prompt", async ({ page }) => {
-    await page.goto("/households/1/lists/suggestions?tab=import-export");
-    await page.waitForLoadState("networkidle");
-    // Expand the AI-categorization prompt, which a manager can copy to have an AI
-    // fill in each item's category. It sits in a height-capped scroll box.
-    await page.getByRole("button", { name: /Show prompt/ }).click();
-    await expect(page.getByRole("button", { name: "Copy AI instructions" })).toBeVisible();
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-import-export-ai-prompt.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - categories tab with data", async ({ page }) => {
-    await page.route("**/api/suggestion-categories**", (route) =>
-      route.fulfill({ json: [
-        { id: 1, name: "Dairy", sortOrder: 0 },
-        { id: 2, name: "Produce", sortOrder: 1 },
-        { id: 3, name: "Bakery", sortOrder: 2 },
-      ] })
-    );
-    await page.goto("/households/1/lists/suggestions?tab=categories");
-    await page.waitForLoadState("networkidle");
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-categories-tab.png",
-      screenshotOptions
-    );
-  });
-
-  test("household suggestions page - categories tab empty state", async ({ page }) => {
-    await page.goto("/households/1/lists/suggestions?tab=categories");
-    await page.waitForLoadState("networkidle");
-    await expect(page).toHaveScreenshot(
-      "household-suggestions-categories-tab-empty.png",
       screenshotOptions
     );
   });

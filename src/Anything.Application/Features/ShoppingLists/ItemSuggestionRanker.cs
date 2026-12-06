@@ -3,7 +3,7 @@ using Anything.Contracts.ShoppingLists;
 namespace Anything.Application.Features.ShoppingLists;
 
 /// <summary>A suggestable recommendation that matched the typed text (or any, for a blank query).</summary>
-internal sealed record ItemSuggestionCandidate(int Id, string Name, string? PreferredUnit, bool IsListScoped, double Similarity);
+internal sealed record ItemSuggestionCandidate(int Id, string Name, string? PreferredUnit, double Similarity);
 
 /// <summary>One item previously added to the list, inside the usage window.</summary>
 internal sealed record ItemUsageRow(string Name, decimal? Amount, string? Unit, bool AddedByRecipe, DateTime CreatedOn);
@@ -38,9 +38,9 @@ internal static class ItemSuggestionRanker
 
         return candidates
             .Where(c => !string.IsNullOrWhiteSpace(c.Name) && !onList.Contains(Key(c.Name)))
-            // A name can exist both as this list's own and as a shared suggestion — keep one, preferring the list's.
+            // The unique index is case-sensitive, so "Milk" and "milk" can both exist — keep one.
             .GroupBy(c => Key(c.Name))
-            .Select(g => g.OrderByDescending(c => c.IsListScoped).ThenBy(c => c.Id).First())
+            .Select(g => g.OrderBy(c => c.Id).First())
             .Select(c =>
             {
                 var rows = usageByName.GetValueOrDefault(Key(c.Name)) ?? [];

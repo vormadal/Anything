@@ -99,6 +99,36 @@ public class AnythingApiFactory : WebApplicationFactory<Program>
         await db.Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    /// Seeds a suggestion category straight into the database. The app has no HTTP endpoint for
+    /// creating categories any more (they're managed over MCP), so tests that need one set it up here.
+    /// </summary>
+    public async Task<int> SeedSuggestionCategoryAsync(int householdId, string name, int sortOrder = 0)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var category = new SuggestionCategory
+        {
+            HouseholdId = householdId,
+            Name = name,
+            SortOrder = sortOrder,
+            CreatedOn = DateTime.UtcNow,
+        };
+        db.SuggestionCategories.Add(category);
+        await db.SaveChangesAsync();
+        return category.Id;
+    }
+
+    /// <summary>Sets a suggestion's category straight in the database (no HTTP endpoint does this any more).</summary>
+    public async Task SetRecommendationCategoryAsync(int recommendationId, int? categoryId)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await db.Set<ShoppingListRecommendation>()
+            .Where(r => r.Id == recommendationId)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.CategoryId, categoryId));
+    }
+
     private const string AdminEmail = "admin@anything.local";
 
     public async Task ResetDatabaseAsync()

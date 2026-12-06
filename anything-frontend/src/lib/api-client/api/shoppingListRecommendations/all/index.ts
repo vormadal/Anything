@@ -22,16 +22,13 @@ export interface AllRequestBuilder extends BaseRequestBuilder<AllRequestBuilder>
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<AllRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 export interface AllRequestBuilderGetQueryParameters {
-    categoryId?: number;
     includeInSuggestions?: boolean;
-    sharedOnly?: boolean;
     shoppingListId?: number;
-    uncategorized?: boolean;
 }
 /**
  * Uri template for the request builder.
  */
-export const AllRequestBuilderUriTemplate = "{+baseurl}/api/shopping-list-recommendations/all{?categoryId*,includeInSuggestions*,sharedOnly*,shoppingListId*,uncategorized*}";
+export const AllRequestBuilderUriTemplate = "{+baseurl}/api/shopping-list-recommendations/all{?includeInSuggestions*,shoppingListId*}";
 /**
  * Metadata for all the requests in the request builder.
  */

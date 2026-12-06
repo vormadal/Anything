@@ -51,10 +51,10 @@ public class AddShoppingListItemHandler(
         if (!isGeneral)
         {
             var nameNormalized = command.Name.Trim();
-            // A suggestion already covers this name if it's this list's own or a shared (null-list) one.
+            // A suggestion of this list already covers this name.
             var exists = await recommendationRepository.Query()
                 .AnyAsync(r => r.HouseholdId == householdContext.HouseholdId
-                               && (r.ShoppingListId == command.ShoppingListId || r.ShoppingListId == null)
+                               && r.ShoppingListId == command.ShoppingListId
                                && r.Name.ToLower() == nameNormalized.ToLower(), ct);
             if (!exists)
             {

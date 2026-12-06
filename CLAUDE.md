@@ -390,7 +390,7 @@ purchase with a quantity per line, purchase history, add to inventory) and
 `Renovation` block at the end of `e2e/visual.spec.ts`.
 
 Shopping-list **add-box suggestions** (`GET /api/checklists/{id}/item-suggestions?query=&limit=`,
-`GetItemSuggestionsQuery` + the pure `ItemSuggestionRanker`) rank the list's own and shared
+`GetItemSuggestionsQuery` + the pure `ItemSuggestionRanker`) rank the list's own
 suggestable recommendations by match tier (prefix → substring → trigram) and, inside a tier, by how
 often the item was added to **that list** in the last 3 months, plus the most common amount/unit
 (recipe-added rows count for popularity, not quantity). Popularity is read straight from
@@ -410,14 +410,13 @@ tried and removed — the cached query is one list's quarter of rows on an index
 per-keystroke trigram match (the part that could ever be slow) can't usefully be cached. Measure first.
 
 **MCP** (`/mcp`) — a Model Context Protocol server for Claude custom connectors, today only
-for categorizing and cleaning up shopping-list suggestions (`ShoppingCategoryTools`: `get_household`,
+for categorizing and cleaning up shopping-list suggestions — the **only** place categories are managed: the UI's categories, import/export and merge-duplicates screens and the `/api/suggestion-categories` endpoints were removed in favour of it (`ShoppingCategoryTools`: `get_household`,
 `list_categories`, `list_uncategorized_items`, `list_items`, `list_all_items`, `create_category`,
-`set_item_categories`, `rename_items`, `merge_items`; the bulk writes are
+`rename_category`, `delete_category`, `reorder_categories`, `set_item_categories`, `rename_items`, `merge_items`; the bulk writes are
 `SetRecommendationCategoriesCommand` and `RenameRecommendationsCommand`, merge reuses
 `MergeRecommendationsCommand`). Shopping-list items link to a suggestion **only by name**
 (that's how they get a category and how add-box popularity is counted), so the bulk rename also
-renames matching list items — open and completed — in the suggestion's scope; see its doc
-comment for how a shared rename skips lists with their own same-named suggestion. Merge does
+renames matching list items — open and completed — on the suggestion's own list. Merge does
 *not* do this (unchanged UI behaviour), so merged-away names on lists lose their category.
 It authenticates with **personal access tokens** (`/api/personal-access-tokens`: list / create /
 revoke, create is household-manager only): a static `Authorization: Bearer anyt_…` header, which

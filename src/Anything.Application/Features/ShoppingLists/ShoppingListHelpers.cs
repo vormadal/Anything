@@ -9,14 +9,13 @@ internal static class ShoppingListHelpers
     internal static async Task<HashSet<string>> GetExistingRecommendationNames(
         IRepository<ShoppingListRecommendation> repository,
         int householdId,
-        int? shoppingListId,
+        int shoppingListId,
         HashSet<string> namesLower,
         CancellationToken ct)
     {
-        // A name is already covered for this list if a matching row is this list's own or shared (null-list).
         return await repository.Query()
             .Where(r => r.HouseholdId == householdId
-                        && (r.ShoppingListId == shoppingListId || r.ShoppingListId == null)
+                        && r.ShoppingListId == shoppingListId
                         && namesLower.Contains(r.Name.ToLower()))
             .Select(r => r.Name.ToLower())
             .ToHashSetAsync(ct);
@@ -26,7 +25,7 @@ internal static class ShoppingListHelpers
         IRepository<ShoppingListRecommendation> repository,
         HashSet<string> existingNames,
         int householdId,
-        int? shoppingListId,
+        int shoppingListId,
         string name,
         DateTime createdOn,
         bool includeInSuggestions = true)

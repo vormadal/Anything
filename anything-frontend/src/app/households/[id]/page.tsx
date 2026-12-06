@@ -36,7 +36,6 @@ import {
   Settings,
   ListChecks,
   LayoutTemplate,
-  Tag,
   Tags,
   Ruler,
   ChevronRight,
@@ -304,13 +303,6 @@ export default function HouseholdDetailPage() {
                 icon={ListChecks}
                 title="Suggestions"
                 description="Shopping list autocomplete options"
-                onClick={(href) => router.push(href)}
-              />
-              <ConfigCard
-                href={`/households/${householdId}/lists/suggestions?tab=categories`}
-                icon={Tag}
-                title="Suggestion Categories"
-                description="Organise suggestions into categories"
                 onClick={(href) => router.push(href)}
               />
               <ConfigCard

@@ -35,13 +35,13 @@ public class RenameRecommendationsHandlerTests
 
         _recommendations =
         [
-            new() { Id = 10, HouseholdId = HouseholdId, Name = "Milk (the lactose free one!)" },
-            new() { Id = 11, HouseholdId = HouseholdId, Name = "Bread" },
-            new() { Id = 12, HouseholdId = HouseholdId, Name = "Eggs x12" },
+            new() { Id = 10, HouseholdId = HouseholdId, ShoppingListId = ListA, Name = "Milk (the lactose free one!)" },
+            new() { Id = 11, HouseholdId = HouseholdId, ShoppingListId = ListA, Name = "Bread" },
+            new() { Id = 12, HouseholdId = HouseholdId, ShoppingListId = ListA, Name = "Eggs x12" },
             // List B has its own suggestion of the same name; it owns list B's items.
             new() { Id = 13, HouseholdId = HouseholdId, ShoppingListId = ListB, Name = "Eggs x12" },
-            new() { Id = 14, HouseholdId = HouseholdId, Name = "butter" },
-            new() { Id = 20, HouseholdId = OtherHouseholdId, Name = "Apples" },
+            new() { Id = 14, HouseholdId = HouseholdId, ShoppingListId = ListA, Name = "butter" },
+            new() { Id = 20, HouseholdId = OtherHouseholdId, ShoppingListId = ForeignList, Name = "Apples" },
         ];
         _repo.Query().Returns(_ => _recommendations.AsAsyncQueryable());
 
@@ -76,26 +76,27 @@ public class RenameRecommendationsHandlerTests
         CreateHandler().Handle(Command(pairs), TestContext.Current.CancellationToken);
 
     [Fact]
-    public async Task Handle_RenamesSharedSuggestion_AndItsItemsOnEveryShoppingList()
+    public async Task Handle_RenamesSuggestion_AndItsItemsOnItsOwnList()
     {
         var result = await Run((10, " Lactose-free milk "));
 
         Assert.Equal(1, result.Renamed);
-        Assert.Equal(3, result.ListItemsRenamed);
+        Assert.Equal(2, result.ListItemsRenamed);
         Assert.Equal("Lactose-free milk", _recommendations[0].Name);
         Assert.NotNull(_recommendations[0].ModifiedOn);
-        // Open and completed items on both shopping lists, regardless of case.
-        Assert.All(_items.Where(i => i.Id is 1 or 2 or 3), i => Assert.Equal("Lactose-free milk", i.Name));
-        // Not a shopping list, or not this household.
+        // Open and completed items on its list, regardless of case.
+        Assert.All(_items.Where(i => i.Id is 1 or 2), i => Assert.Equal("Lactose-free milk", i.Name));
+        // Another list, not a shopping list, or not this household.
+        Assert.Equal("Milk (the lactose free one!)", _items[2].Name);
         Assert.Equal("Milk (the lactose free one!)", _items[3].Name);
         Assert.Equal("Milk (the lactose free one!)", _items[4].Name);
         await _unitOfWork.Received(1).SaveChanges(Arg.Any<CancellationToken>());
         await _notifier.Received(1).Notify(SyncEvent.ShoppingListItems(ListA), HouseholdId, Arg.Any<CancellationToken>());
-        await _notifier.Received(1).Notify(SyncEvent.ShoppingListItems(ListB), HouseholdId, Arg.Any<CancellationToken>());
+        await _notifier.DidNotReceive().Notify(SyncEvent.ShoppingListItems(ListB), HouseholdId, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_SharedRename_LeavesItemsOwnedByAListSpecificSuggestion()
+    public async Task Handle_Rename_OnlyTouchesItsOwnList()
     {
         var result = await Run((12, "Eggs"));
 
@@ -105,7 +106,7 @@ public class RenameRecommendationsHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ListSpecificRename_OnlyTouchesItsOwnList()
+    public async Task Handle_OtherListsRename_OnlyTouchesThatList()
     {
         var result = await Run((13, "Eggs"));
 
@@ -115,7 +116,7 @@ public class RenameRecommendationsHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NameHeldByAnotherSuggestionInScope_IsAConflict()
+    public async Task Handle_NameHeldByAnotherSuggestionOnTheList_IsAConflict()
     {
         var result = await Run((10, "BREAD"));
 
@@ -127,9 +128,9 @@ public class RenameRecommendationsHandlerTests
     }
 
     [Fact]
-    public async Task Handle_SameNameInADifferentScope_IsNotAConflict()
+    public async Task Handle_SameNameOnADifferentList_IsNotAConflict()
     {
-        // 13 is list B's; "Bread" exists only as a shared suggestion.
+        // 13 is list B's; "Bread" exists only on list A.
         var result = await Run((13, "Bread"));
 
         Assert.Equal(1, result.Renamed);

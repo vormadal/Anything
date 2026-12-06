@@ -223,7 +223,7 @@ public class AddRecipeToShoppingListHandlerTests
         _recommendationRepo.Query().Returns(
             new List<ShoppingListRecommendation>
             {
-                new() { Id = 1, Name = "basil" }
+                new() { Id = 1, Name = "basil", ShoppingListId = 10 }
             }.AsAsyncQueryable());
 
         var ingredients = new List<RecipeIngredient>

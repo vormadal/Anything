@@ -7,8 +7,8 @@ public class ItemSuggestionRankerTests
 {
     private static readonly DateTime Now = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    private static ItemSuggestionCandidate Candidate(int id, string name, string? unit = null, bool listScoped = true, double similarity = 0) =>
-        new(id, name, unit, listScoped, similarity);
+    private static ItemSuggestionCandidate Candidate(int id, string name, string? unit = null, double similarity = 0) =>
+        new(id, name, unit, similarity);
 
     private static ItemUsageRow Used(string name, decimal? amount = null, string? unit = null, int daysAgo = 1, bool recipe = false) =>
         new(name, amount, unit, recipe, Now.AddDays(-daysAgo));
@@ -59,15 +59,15 @@ public class ItemSuggestionRankerTests
     }
 
     [Fact]
-    public void Rank_DeduplicatesSharedAndListScopedNames_PreferringListScoped()
+    public void Rank_DeduplicatesNamesDifferingOnlyInCase_KeepingTheOldest()
     {
         var result = ItemSuggestionRanker.Rank(
-            [Candidate(1, "Milk", listScoped: false), Candidate(2, "milk", listScoped: true)],
+            [Candidate(2, "milk"), Candidate(1, "Milk")],
             [],
             [], "milk", 10);
 
         var single = Assert.Single(result);
-        Assert.Equal(2, single.RecommendationId);
+        Assert.Equal(1, single.RecommendationId);
     }
 
     [Fact]

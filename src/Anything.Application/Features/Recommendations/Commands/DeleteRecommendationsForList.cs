@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Anything.Application.Features.Recommendations.Commands;
 
 /// <summary>
-/// Removes every suggestion that belongs specifically to <paramref name="ShoppingListId"/>.
-/// Shared (null-list) suggestions are left untouched — they keep appearing in every list.
+/// Removes every suggestion that belongs to <paramref name="ShoppingListId"/>.
 /// </summary>
 public record DeleteRecommendationsForListCommand(int ShoppingListId) : IRequest<IResult>;
 

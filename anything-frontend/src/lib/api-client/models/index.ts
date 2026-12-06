@@ -759,15 +759,6 @@ export function createCreateRecipeTagRequestFromDiscriminatorValue(parseNode: Pa
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {CreateRecommendationRequest}
- */
-// @ts-ignore
-export function createCreateRecommendationRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoCreateRecommendationRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CreateRenovationProjectRequest}
  */
 // @ts-ignore
@@ -840,15 +831,6 @@ export function createCreateSomethingRequestFromDiscriminatorValue(parseNode: Pa
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {CreateSuggestionCategoryRequest}
- */
-// @ts-ignore
-export function createCreateSuggestionCategoryRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoCreateSuggestionCategoryRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CreateUnitRequest}
  */
 // @ts-ignore
@@ -889,15 +871,6 @@ export interface CreatedPersonalAccessTokenResponse extends Parsable {
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {DuplicateRecommendationGroup}
- */
-// @ts-ignore
-export function createDuplicateRecommendationGroupFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoDuplicateRecommendationGroup;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {EventsTicketResponse}
  */
 // @ts-ignore
@@ -912,24 +885,6 @@ export function createEventsTicketResponseFromDiscriminatorValue(parseNode: Pars
 // @ts-ignore
 export function createExportRecipeTagsResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoExportRecipeTagsResponse;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ExportRecommendationsResponse}
- */
-// @ts-ignore
-export function createExportRecommendationsResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoExportRecommendationsResponse;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ExportSuggestionCategoriesResponse}
- */
-// @ts-ignore
-export function createExportSuggestionCategoriesResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoExportSuggestionCategoriesResponse;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1089,24 +1044,6 @@ export function createImportRecipeStepRequestFromDiscriminatorValue(parseNode: P
 // @ts-ignore
 export function createImportRecipeTagsRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoImportRecipeTagsRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ImportRecommendationsRequest}
- */
-// @ts-ignore
-export function createImportRecommendationsRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoImportRecommendationsRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ImportSuggestionCategoriesRequest}
- */
-// @ts-ignore
-export function createImportSuggestionCategoriesRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoImportSuggestionCategoriesRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1337,15 +1274,6 @@ export function createLoginResponseFromDiscriminatorValue(parseNode: ParseNode |
 // @ts-ignore
 export function createMeasurementUnitFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoMeasurementUnit;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {MergeRecommendationsRequest}
- */
-// @ts-ignore
-export function createMergeRecommendationsRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoMergeRecommendationsRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1670,29 +1598,6 @@ export interface CreateRecipeTagRequest extends Parsable {
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {RecommendationImportExportItem}
- */
-// @ts-ignore
-export function createRecommendationImportExportItemFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoRecommendationImportExportItem;
-}
-export interface CreateRecommendationRequest extends Parsable {
-    /**
-     * The name property
-     */
-    name?: string | null;
-    /**
-     * The preferredUnit property
-     */
-    preferredUnit?: string | null;
-    /**
-     * The shoppingListId property
-     */
-    shoppingListId?: number | null;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {RefreshTokenRequest}
  */
 // @ts-ignore
@@ -1970,15 +1875,6 @@ export function createReorderShoppingListsRequestFromDiscriminatorValue(parseNod
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ReorderSuggestionCategoriesRequest}
- */
-// @ts-ignore
-export function createReorderSuggestionCategoriesRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoReorderSuggestionCategoriesRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ReplaceRenovationMaterialRequest}
  */
 // @ts-ignore
@@ -2235,21 +2131,6 @@ export interface CreateSomethingRequest extends Parsable {
 // @ts-ignore
 export function createSuggestionCategoryFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoSuggestionCategory;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {SuggestionCategoryImportExportItem}
- */
-// @ts-ignore
-export function createSuggestionCategoryImportExportItemFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoSuggestionCategoryImportExportItem;
-}
-export interface CreateSuggestionCategoryRequest extends Parsable {
-    /**
-     * The name property
-     */
-    name?: string | null;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2526,15 +2407,6 @@ export function createUpdateShoppingListRequestFromDiscriminatorValue(parseNode:
 // @ts-ignore
 export function createUpdateSomethingRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoUpdateSomethingRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {UpdateSuggestionCategoryRequest}
- */
-// @ts-ignore
-export function createUpdateSuggestionCategoryRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoUpdateSuggestionCategoryRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3082,19 +2954,6 @@ export function deserializeIntoCreateRecipeTagRequest(createRecipeTagRequest: Pa
 }
 /**
  * The deserialization information for the current model
- * @param CreateRecommendationRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoCreateRecommendationRequest(createRecommendationRequest: Partial<CreateRecommendationRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "name": n => { createRecommendationRequest.name = n.getStringValue(); },
-        "preferredUnit": n => { createRecommendationRequest.preferredUnit = n.getStringValue(); },
-        "shoppingListId": n => { createRecommendationRequest.shoppingListId = n.getNumberValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param CreateRenovationProjectRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3204,17 +3063,6 @@ export function deserializeIntoCreateSomethingRequest(createSomethingRequest: Pa
 }
 /**
  * The deserialization information for the current model
- * @param CreateSuggestionCategoryRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoCreateSuggestionCategoryRequest(createSuggestionCategoryRequest: Partial<CreateSuggestionCategoryRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "name": n => { createSuggestionCategoryRequest.name = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param CreateUnitRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3238,17 +3086,6 @@ export function deserializeIntoCreateVendorRequest(createVendorRequest: Partial<
 }
 /**
  * The deserialization information for the current model
- * @param DuplicateRecommendationGroup The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoDuplicateRecommendationGroup(duplicateRecommendationGroup: Partial<DuplicateRecommendationGroup> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "members": n => { duplicateRecommendationGroup.members = n.getCollectionOfObjectValues<ShoppingListRecommendation>(createShoppingListRecommendationFromDiscriminatorValue); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param EventsTicketResponse The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3267,28 +3104,6 @@ export function deserializeIntoEventsTicketResponse(eventsTicketResponse: Partia
 export function deserializeIntoExportRecipeTagsResponse(exportRecipeTagsResponse: Partial<ExportRecipeTagsResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "recipes": n => { exportRecipeTagsResponse.recipes = n.getCollectionOfObjectValues<RecipeTagExportItem>(createRecipeTagExportItemFromDiscriminatorValue); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param ExportRecommendationsResponse The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoExportRecommendationsResponse(exportRecommendationsResponse: Partial<ExportRecommendationsResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "recommendations": n => { exportRecommendationsResponse.recommendations = n.getCollectionOfObjectValues<RecommendationImportExportItem>(createRecommendationImportExportItemFromDiscriminatorValue); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param ExportSuggestionCategoriesResponse The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoExportSuggestionCategoriesResponse(exportSuggestionCategoriesResponse: Partial<ExportSuggestionCategoriesResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "categories": n => { exportSuggestionCategoriesResponse.categories = n.getCollectionOfObjectValues<SuggestionCategoryImportExportItem>(createSuggestionCategoryImportExportItemFromDiscriminatorValue); },
     }
 }
 /**
@@ -3543,28 +3358,6 @@ export function deserializeIntoImportRecipeTagsRequest(importRecipeTagsRequest: 
 }
 /**
  * The deserialization information for the current model
- * @param ImportRecommendationsRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoImportRecommendationsRequest(importRecommendationsRequest: Partial<ImportRecommendationsRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "recommendations": n => { importRecommendationsRequest.recommendations = n.getCollectionOfObjectValues<RecommendationImportExportItem>(createRecommendationImportExportItemFromDiscriminatorValue); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param ImportSuggestionCategoriesRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoImportSuggestionCategoriesRequest(importSuggestionCategoriesRequest: Partial<ImportSuggestionCategoriesRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "categories": n => { importSuggestionCategoriesRequest.categories = n.getCollectionOfObjectValues<SuggestionCategoryImportExportItem>(createSuggestionCategoryImportExportItemFromDiscriminatorValue); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param ImportUnitsRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3783,22 +3576,6 @@ export function deserializeIntoMeasurementUnit(measurementUnit: Partial<Measurem
         "id": n => { measurementUnit.id = n.getNumberValue(); },
         "modifiedOn": n => { measurementUnit.modifiedOn = n.getDateValue(); },
         "name": n => { measurementUnit.name = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param MergeRecommendationsRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoMergeRecommendationsRequest(mergeRecommendationsRequest: Partial<MergeRecommendationsRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "categoryId": n => { mergeRecommendationsRequest.categoryId = n.getNumberValue(); },
-        "includeInSuggestions": n => { mergeRecommendationsRequest.includeInSuggestions = n.getBooleanValue(); },
-        "name": n => { mergeRecommendationsRequest.name = n.getStringValue(); },
-        "preferredUnit": n => { mergeRecommendationsRequest.preferredUnit = n.getStringValue(); },
-        "sourceIds": n => { mergeRecommendationsRequest.sourceIds = n.getCollectionOfPrimitiveValues<number>(); },
-        "targetId": n => { mergeRecommendationsRequest.targetId = n.getNumberValue(); },
     }
 }
 /**
@@ -4194,20 +3971,6 @@ export function deserializeIntoRecipeTagImportExportItem(recipeTagImportExportIt
 }
 /**
  * The deserialization information for the current model
- * @param RecommendationImportExportItem The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoRecommendationImportExportItem(recommendationImportExportItem: Partial<RecommendationImportExportItem> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "category": n => { recommendationImportExportItem.category = n.getStringValue(); },
-        "delete": n => { recommendationImportExportItem.delete = n.getBooleanValue(); },
-        "name": n => { recommendationImportExportItem.name = n.getStringValue(); },
-        "preferredUnit": n => { recommendationImportExportItem.preferredUnit = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param RefreshTokenRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4548,17 +4311,6 @@ export function deserializeIntoReorderShoppingListItemsRequest(reorderShoppingLi
 export function deserializeIntoReorderShoppingListsRequest(reorderShoppingListsRequest: Partial<ReorderShoppingListsRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "ids": n => { reorderShoppingListsRequest.ids = n.getCollectionOfPrimitiveValues<number>(); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param ReorderSuggestionCategoriesRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoReorderSuggestionCategoriesRequest(reorderSuggestionCategoriesRequest: Partial<ReorderSuggestionCategoriesRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "ids": n => { reorderSuggestionCategoriesRequest.ids = n.getCollectionOfPrimitiveValues<number>(); },
     }
 }
 /**
@@ -4945,17 +4697,6 @@ export function deserializeIntoSuggestionCategory(suggestionCategory: Partial<Su
 }
 /**
  * The deserialization information for the current model
- * @param SuggestionCategoryImportExportItem The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoSuggestionCategoryImportExportItem(suggestionCategoryImportExportItem: Partial<SuggestionCategoryImportExportItem> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "name": n => { suggestionCategoryImportExportItem.name = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param TopTagResponse The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -5274,7 +5015,6 @@ export function deserializeIntoUpdateRecipeStepRequest(updateRecipeStepRequest: 
 // @ts-ignore
 export function deserializeIntoUpdateRecommendationRequest(updateRecommendationRequest: Partial<UpdateRecommendationRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
-        "categoryId": n => { updateRecommendationRequest.categoryId = n.getNumberValue(); },
         "includeInSuggestions": n => { updateRecommendationRequest.includeInSuggestions = n.getBooleanValue(); },
         "name": n => { updateRecommendationRequest.name = n.getStringValue(); },
         "preferredUnit": n => { updateRecommendationRequest.preferredUnit = n.getStringValue(); },
@@ -5348,17 +5088,6 @@ export function deserializeIntoUpdateSomethingRequest(updateSomethingRequest: Pa
 }
 /**
  * The deserialization information for the current model
- * @param UpdateSuggestionCategoryRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoUpdateSuggestionCategoryRequest(updateSuggestionCategoryRequest: Partial<UpdateSuggestionCategoryRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "name": n => { updateSuggestionCategoryRequest.name = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param UpdateUnitRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -5422,12 +5151,6 @@ export function deserializeIntoVendor(vendor: Partial<Vendor> | undefined = {}) 
         "website": n => { vendor.website = n.getStringValue(); },
     }
 }
-export interface DuplicateRecommendationGroup extends Parsable {
-    /**
-     * The members property
-     */
-    members?: ShoppingListRecommendation[] | null;
-}
 export interface EventsTicketResponse extends Parsable {
     /**
      * The ticket property
@@ -5439,18 +5162,6 @@ export interface ExportRecipeTagsResponse extends Parsable {
      * The recipes property
      */
     recipes?: RecipeTagExportItem[] | null;
-}
-export interface ExportRecommendationsResponse extends Parsable {
-    /**
-     * The recommendations property
-     */
-    recommendations?: RecommendationImportExportItem[] | null;
-}
-export interface ExportSuggestionCategoriesResponse extends Parsable {
-    /**
-     * The categories property
-     */
-    categories?: SuggestionCategoryImportExportItem[] | null;
 }
 export interface ExportUnitsResponse extends Parsable {
     /**
@@ -5805,18 +5516,6 @@ export interface ImportRecipeTagsRequest extends Parsable {
      * The recipes property
      */
     recipes?: RecipeTagImportExportItem[] | null;
-}
-export interface ImportRecommendationsRequest extends Parsable {
-    /**
-     * The recommendations property
-     */
-    recommendations?: RecommendationImportExportItem[] | null;
-}
-export interface ImportSuggestionCategoriesRequest extends Parsable {
-    /**
-     * The categories property
-     */
-    categories?: SuggestionCategoryImportExportItem[] | null;
 }
 export interface ImportUnitsRequest extends Parsable {
     /**
@@ -6173,32 +5872,6 @@ export interface MeasurementUnit extends Parsable {
      * The name property
      */
     name?: string | null;
-}
-export interface MergeRecommendationsRequest extends Parsable {
-    /**
-     * The categoryId property
-     */
-    categoryId?: number | null;
-    /**
-     * The includeInSuggestions property
-     */
-    includeInSuggestions?: boolean | null;
-    /**
-     * The name property
-     */
-    name?: string | null;
-    /**
-     * The preferredUnit property
-     */
-    preferredUnit?: string | null;
-    /**
-     * The sourceIds property
-     */
-    sourceIds?: number[] | null;
-    /**
-     * The targetId property
-     */
-    targetId?: number | null;
 }
 export interface NoteImageResponse extends Parsable {
     /**
@@ -6776,24 +6449,6 @@ export interface RecipeTagImportExportItem extends Parsable {
      */
     tags?: string[] | null;
 }
-export interface RecommendationImportExportItem extends Parsable {
-    /**
-     * The category property
-     */
-    category?: string | null;
-    /**
-     * The delete property
-     */
-    delete?: boolean | null;
-    /**
-     * The name property
-     */
-    name?: string | null;
-    /**
-     * The preferredUnit property
-     */
-    preferredUnit?: string | null;
-}
 export interface RefreshTokenRequest extends Parsable {
     /**
      * The refreshToken property
@@ -7367,12 +7022,6 @@ export interface ReorderShoppingListItemsRequest extends Parsable {
     ids?: number[] | null;
 }
 export interface ReorderShoppingListsRequest extends Parsable {
-    /**
-     * The ids property
-     */
-    ids?: number[] | null;
-}
-export interface ReorderSuggestionCategoriesRequest extends Parsable {
     /**
      * The ids property
      */
@@ -8153,19 +7802,6 @@ export function serializeCreateRecipeTagRequest(writer: SerializationWriter, cre
 }
 /**
  * Serializes information the current object
- * @param CreateRecommendationRequest The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeCreateRecommendationRequest(writer: SerializationWriter, createRecommendationRequest: Partial<CreateRecommendationRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!createRecommendationRequest || isSerializingDerivedType) { return; }
-    writer.writeStringValue("name", createRecommendationRequest.name);
-    writer.writeStringValue("preferredUnit", createRecommendationRequest.preferredUnit);
-    writer.writeNumberValue("shoppingListId", createRecommendationRequest.shoppingListId);
-}
-/**
- * Serializes information the current object
  * @param CreateRenovationProjectRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -8275,17 +7911,6 @@ export function serializeCreateSomethingRequest(writer: SerializationWriter, cre
 }
 /**
  * Serializes information the current object
- * @param CreateSuggestionCategoryRequest The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeCreateSuggestionCategoryRequest(writer: SerializationWriter, createSuggestionCategoryRequest: Partial<CreateSuggestionCategoryRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!createSuggestionCategoryRequest || isSerializingDerivedType) { return; }
-    writer.writeStringValue("name", createSuggestionCategoryRequest.name);
-}
-/**
- * Serializes information the current object
  * @param CreateUnitRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -8309,17 +7934,6 @@ export function serializeCreateVendorRequest(writer: SerializationWriter, create
 }
 /**
  * Serializes information the current object
- * @param DuplicateRecommendationGroup The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeDuplicateRecommendationGroup(writer: SerializationWriter, duplicateRecommendationGroup: Partial<DuplicateRecommendationGroup> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!duplicateRecommendationGroup || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<ShoppingListRecommendation>("members", duplicateRecommendationGroup.members, serializeShoppingListRecommendation);
-}
-/**
- * Serializes information the current object
  * @param EventsTicketResponse The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -8339,28 +7953,6 @@ export function serializeEventsTicketResponse(writer: SerializationWriter, event
 export function serializeExportRecipeTagsResponse(writer: SerializationWriter, exportRecipeTagsResponse: Partial<ExportRecipeTagsResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!exportRecipeTagsResponse || isSerializingDerivedType) { return; }
     writer.writeCollectionOfObjectValues<RecipeTagExportItem>("recipes", exportRecipeTagsResponse.recipes, serializeRecipeTagExportItem);
-}
-/**
- * Serializes information the current object
- * @param ExportRecommendationsResponse The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeExportRecommendationsResponse(writer: SerializationWriter, exportRecommendationsResponse: Partial<ExportRecommendationsResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!exportRecommendationsResponse || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<RecommendationImportExportItem>("recommendations", exportRecommendationsResponse.recommendations, serializeRecommendationImportExportItem);
-}
-/**
- * Serializes information the current object
- * @param ExportSuggestionCategoriesResponse The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeExportSuggestionCategoriesResponse(writer: SerializationWriter, exportSuggestionCategoriesResponse: Partial<ExportSuggestionCategoriesResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!exportSuggestionCategoriesResponse || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<SuggestionCategoryImportExportItem>("categories", exportSuggestionCategoriesResponse.categories, serializeSuggestionCategoryImportExportItem);
 }
 /**
  * Serializes information the current object
@@ -8616,28 +8208,6 @@ export function serializeImportRecipeTagsRequest(writer: SerializationWriter, im
 }
 /**
  * Serializes information the current object
- * @param ImportRecommendationsRequest The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeImportRecommendationsRequest(writer: SerializationWriter, importRecommendationsRequest: Partial<ImportRecommendationsRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!importRecommendationsRequest || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<RecommendationImportExportItem>("recommendations", importRecommendationsRequest.recommendations, serializeRecommendationImportExportItem);
-}
-/**
- * Serializes information the current object
- * @param ImportSuggestionCategoriesRequest The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeImportSuggestionCategoriesRequest(writer: SerializationWriter, importSuggestionCategoriesRequest: Partial<ImportSuggestionCategoriesRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!importSuggestionCategoriesRequest || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<SuggestionCategoryImportExportItem>("categories", importSuggestionCategoriesRequest.categories, serializeSuggestionCategoryImportExportItem);
-}
-/**
- * Serializes information the current object
  * @param ImportUnitsRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -8857,22 +8427,6 @@ export function serializeMeasurementUnit(writer: SerializationWriter, measuremen
     writer.writeNumberValue("id", measurementUnit.id);
     writer.writeDateValue("modifiedOn", measurementUnit.modifiedOn);
     writer.writeStringValue("name", measurementUnit.name);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param MergeRecommendationsRequest The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeMergeRecommendationsRequest(writer: SerializationWriter, mergeRecommendationsRequest: Partial<MergeRecommendationsRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!mergeRecommendationsRequest || isSerializingDerivedType) { return; }
-    writer.writeNumberValue("categoryId", mergeRecommendationsRequest.categoryId);
-    writer.writeBooleanValue("includeInSuggestions", mergeRecommendationsRequest.includeInSuggestions);
-    writer.writeStringValue("name", mergeRecommendationsRequest.name);
-    writer.writeStringValue("preferredUnit", mergeRecommendationsRequest.preferredUnit);
-    writer.writeCollectionOfPrimitiveValues<number>("sourceIds", mergeRecommendationsRequest.sourceIds);
-    writer.writeNumberValue("targetId", mergeRecommendationsRequest.targetId);
 }
 /**
  * Serializes information the current object
@@ -9268,20 +8822,6 @@ export function serializeRecipeTagImportExportItem(writer: SerializationWriter, 
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param RecommendationImportExportItem The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeRecommendationImportExportItem(writer: SerializationWriter, recommendationImportExportItem: Partial<RecommendationImportExportItem> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!recommendationImportExportItem || isSerializingDerivedType) { return; }
-    writer.writeStringValue("category", recommendationImportExportItem.category);
-    writer.writeBooleanValue("delete", recommendationImportExportItem.delete);
-    writer.writeStringValue("name", recommendationImportExportItem.name);
-    writer.writeStringValue("preferredUnit", recommendationImportExportItem.preferredUnit);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param RefreshTokenRequest The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -9622,17 +9162,6 @@ export function serializeReorderShoppingListItemsRequest(writer: SerializationWr
 export function serializeReorderShoppingListsRequest(writer: SerializationWriter, reorderShoppingListsRequest: Partial<ReorderShoppingListsRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!reorderShoppingListsRequest || isSerializingDerivedType) { return; }
     writer.writeCollectionOfPrimitiveValues<number>("ids", reorderShoppingListsRequest.ids);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param ReorderSuggestionCategoriesRequest The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeReorderSuggestionCategoriesRequest(writer: SerializationWriter, reorderSuggestionCategoriesRequest: Partial<ReorderSuggestionCategoriesRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!reorderSuggestionCategoriesRequest || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfPrimitiveValues<number>("ids", reorderSuggestionCategoriesRequest.ids);
 }
 /**
  * Serializes information the current object
@@ -10019,17 +9548,6 @@ export function serializeSuggestionCategory(writer: SerializationWriter, suggest
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param SuggestionCategoryImportExportItem The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeSuggestionCategoryImportExportItem(writer: SerializationWriter, suggestionCategoryImportExportItem: Partial<SuggestionCategoryImportExportItem> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!suggestionCategoryImportExportItem || isSerializingDerivedType) { return; }
-    writer.writeStringValue("name", suggestionCategoryImportExportItem.name);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param TopTagResponse The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -10348,7 +9866,6 @@ export function serializeUpdateRecipeStepRequest(writer: SerializationWriter, up
 // @ts-ignore
 export function serializeUpdateRecommendationRequest(writer: SerializationWriter, updateRecommendationRequest: Partial<UpdateRecommendationRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!updateRecommendationRequest || isSerializingDerivedType) { return; }
-    writer.writeNumberValue("categoryId", updateRecommendationRequest.categoryId);
     writer.writeBooleanValue("includeInSuggestions", updateRecommendationRequest.includeInSuggestions);
     writer.writeStringValue("name", updateRecommendationRequest.name);
     writer.writeStringValue("preferredUnit", updateRecommendationRequest.preferredUnit);
@@ -10418,17 +9935,6 @@ export function serializeUpdateShoppingListRequest(writer: SerializationWriter, 
 export function serializeUpdateSomethingRequest(writer: SerializationWriter, updateSomethingRequest: Partial<UpdateSomethingRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!updateSomethingRequest || isSerializingDerivedType) { return; }
     writer.writeStringValue("name", updateSomethingRequest.name);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param UpdateSuggestionCategoryRequest The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeUpdateSuggestionCategoryRequest(writer: SerializationWriter, updateSuggestionCategoryRequest: Partial<UpdateSuggestionCategoryRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!updateSuggestionCategoryRequest || isSerializingDerivedType) { return; }
-    writer.writeStringValue("name", updateSuggestionCategoryRequest.name);
 }
 /**
  * Serializes information the current object
@@ -10829,12 +10335,6 @@ export interface SuggestionCategory extends Parsable {
      */
     sortOrder?: number | null;
 }
-export interface SuggestionCategoryImportExportItem extends Parsable {
-    /**
-     * The name property
-     */
-    name?: string | null;
-}
 export interface TopTagResponse extends Parsable {
     /**
      * The count property
@@ -11173,10 +10673,6 @@ export interface UpdateRecipeStepRequest extends Parsable {
 }
 export interface UpdateRecommendationRequest extends Parsable {
     /**
-     * The categoryId property
-     */
-    categoryId?: number | null;
-    /**
      * The includeInSuggestions property
      */
     includeInSuggestions?: boolean | null;
@@ -11258,12 +10754,6 @@ export interface UpdateShoppingListRequest extends Parsable {
     name?: string | null;
 }
 export interface UpdateSomethingRequest extends Parsable {
-    /**
-     * The name property
-     */
-    name?: string | null;
-}
-export interface UpdateSuggestionCategoryRequest extends Parsable {
     /**
      * The name property
      */

@@ -41,14 +41,13 @@ public class GetShoppingListItemsHandler(
                 .Where(item => item.ShoppingListId == query.ShoppingListId && item.CompletedOn == null)
                 .ToListAsync(ct);
 
-            // Names can now match both a shared (null-list) and this list's own recommendation,
-            // so resolve a single category per name in memory (preferring the list-specific one)
-            // instead of joining — a SQL join would duplicate the item row.
+            // Resolve a single category per name in memory instead of joining: the unique index is
+            // case-sensitive, so "Milk" and "milk" can both exist and a SQL join would duplicate the item row.
             var relevantRecs = await recommendationRepository.Query().AsNoTracking()
                 .Where(r => r.HouseholdId == householdId
                             && r.CategoryId != null
-                            && (r.ShoppingListId == query.ShoppingListId || r.ShoppingListId == null))
-                .Select(r => new { r.Name, r.ShoppingListId, r.CategoryId })
+                            && r.ShoppingListId == query.ShoppingListId)
+                .Select(r => new { r.Id, r.Name, r.CategoryId })
                 .ToListAsync(ct);
 
             var categorySortOrders = await categoryRepository.Query().AsNoTracking()
@@ -61,8 +60,7 @@ public class GetShoppingListItemsHandler(
                     g => g.Key,
                     g =>
                     {
-                        // List-specific wins over shared when both carry a category.
-                        var best = g.OrderByDescending(r => r.ShoppingListId != null).First();
+                        var best = g.OrderBy(r => r.Id).First();
                         return best.CategoryId is int categoryId && categorySortOrders.TryGetValue(categoryId, out var sortOrder)
                             ? (int?)sortOrder
                             : null;

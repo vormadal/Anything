@@ -47,22 +47,6 @@ for (const { subPath, title } of HOUSEHOLD_CONFIG_PAGES) {
   });
 }
 
-test("Suggestions categories tab loads without errors", async ({ page }) => {
-  // Categories are now a tab on the consolidated Suggestions admin page
-  // (reached via ?tab=categories), not a separate route. The page heading
-  // stays "Suggestions"; the Categories tab becomes the active tab.
-  await page.goto("/");
-  const householdId = await page.evaluate(() => localStorage.getItem("householdId"));
-  await page.goto(`/households/${householdId}/lists/suggestions?tab=categories`);
-  await expect(page).not.toHaveURL(/\/error/);
-  await expect(
-    page.getByRole("heading", { name: "Suggestions", level: 1 })
-  ).toBeVisible();
-  await expect(
-    page.getByRole("tab", { name: /Categories/ })
-  ).toHaveAttribute("aria-selected", "true");
-});
-
 test("unauthenticated access redirects to login", async ({ browser }) => {
   // Explicitly pass an empty storageState to override the project-level storageState
   // (which contains auth tokens). Without this, browser.newContext() would inherit

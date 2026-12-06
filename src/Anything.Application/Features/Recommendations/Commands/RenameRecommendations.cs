@@ -10,7 +10,7 @@ namespace Anything.Application.Features.Recommendations.Commands;
 /// <summary>One recommendation's new name.</summary>
 public record RecommendationRename(int RecommendationId, string Name);
 
-/// <summary>A rename refused because another suggestion in the same scope already has the name.</summary>
+/// <summary>A rename refused because another suggestion on the same list already has the name.</summary>
 public record RecommendationRenameConflict(int RecommendationId, string Name, int ExistingRecommendationId);
 
 /// <summary>
@@ -33,13 +33,11 @@ public record RenameRecommendationsResult(
 /// (case-insensitive): that is how an item on a list finds its category, and how
 /// <c>GetItemSuggestionsQuery</c> counts popularity. Renaming just the
 /// recommendation would therefore unsort every item still carrying the old name and
-/// reset its "usuals" history, so the matching items — open and completed — in the
-/// recommendation's scope are renamed with it. A shared recommendation's scope is
-/// every shopping list in the household except those that have their own
-/// list-specific recommendation of the old name (that one still owns those items).
+/// reset its "usuals" history, so the matching items — open and completed — on the
+/// recommendation's list are renamed with it.
 /// </para>
 /// <para>
-/// A name already held by another suggestion in the same scope (ignoring case) is a
+/// A name already held by another suggestion on the same list (ignoring case) is a
 /// conflict, even if that suggestion is renamed in the same batch: the unique index
 /// is checked row by row, so a swap could fail mid-save. Conflicts are meant to be
 /// resolved with <see cref="MergeRecommendationsCommand"/>.
@@ -132,7 +130,7 @@ public class RenameRecommendationsHandler(
     }
 
     /// <summary>
-    /// Current holders of every requested name, keyed by scope + lower-cased name.
+    /// Current holders of every requested name, keyed by list + lower-cased name.
     /// The unique index is case-sensitive, but two suggestions differing only in case
     /// would be duplicates to a person, so they are treated as conflicts too.
     /// </summary>
@@ -163,35 +161,19 @@ public class RenameRecommendationsHandler(
         if (relinking.Count == 0)
             return new Dictionary<int, int>();
 
+        // Only the household's own shopping lists: a recommendation's list id came from the
+        // database, but scoping the item query by household keeps it safe on its own.
+        var candidateListIds = relinking.Select(a => a.Recommendation.ShoppingListId).Distinct().ToList();
         var shoppingListIds = await listRepository.Query().AsNoTracking()
-            .Where(l => l.HouseholdId == householdId && l.Type == ListType.Shopping)
+            .Where(l => l.HouseholdId == householdId && l.Type == ListType.Shopping && candidateListIds.Contains(l.Id))
             .Select(l => l.Id)
             .ToListAsync(ct);
 
         var oldLowerNames = relinking.Select(a => a.OldName.ToLowerInvariant()).Distinct().ToList();
 
-        // List-specific suggestions of an old name keep their items away from a shared
-        // rename — unless they are being renamed away in this batch as well.
-        var renamedIds = relinking.Select(a => a.Recommendation.Id).ToHashSet();
-        var listOwners = (await repository.Query().AsNoTracking()
-                .Where(r => r.HouseholdId == householdId
-                    && r.ShoppingListId != null
-                    && oldLowerNames.Contains(r.Name.ToLower()))
-                .Select(r => new { r.Id, r.ShoppingListId, r.Name })
-                .ToListAsync(ct))
-            .Where(r => !renamedIds.Contains(r.Id))
-            .Select(r => ScopeKey(r.ShoppingListId, r.Name))
-            .ToHashSet();
-
         var newNameByItemKey = new Dictionary<string, string>();
         foreach (var rename in relinking)
-        {
-            IEnumerable<int> listIds = rename.Recommendation.ShoppingListId is int listId
-                ? [listId]
-                : shoppingListIds.Where(id => !listOwners.Contains(ScopeKey(id, rename.OldName)));
-            foreach (var id in listIds)
-                newNameByItemKey[ScopeKey(id, rename.OldName)] = rename.NewName;
-        }
+            newNameByItemKey[ScopeKey(rename.Recommendation.ShoppingListId, rename.OldName)] = rename.NewName;
 
         var items = await itemRepository.Query()
             .Where(i => shoppingListIds.Contains(i.ShoppingListId) && oldLowerNames.Contains(i.Name.ToLower()))
@@ -209,6 +191,6 @@ public class RenameRecommendationsHandler(
         return countsByList;
     }
 
-    private static string ScopeKey(int? shoppingListId, string name) =>
-        $"{shoppingListId?.ToString() ?? "shared"}|{name.ToLowerInvariant()}";
+    private static string ScopeKey(int shoppingListId, string name) =>
+        $"{shoppingListId}|{name.ToLowerInvariant()}";
 }

@@ -9,13 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Anything.Application.Features.Recommendations.Commands;
 
 /// <summary>
-/// Moves every suggestion from one scope to another in bulk (e.g. all shared suggestions
-/// onto a single list). A null list id means the shared scope. When a moved suggestion's
-/// name already exists in the destination scope, the source row is dropped instead of
-/// moved — the destination's existing suggestion wins — so the source scope is fully
+/// Moves every suggestion from one list to another in bulk. When a moved suggestion's
+/// name already exists in the destination list, the source row is dropped instead of
+/// moved — the destination's existing suggestion wins — so the source list is fully
 /// emptied without violating the (HouseholdId, ShoppingListId, Name) unique index.
 /// </summary>
-public record TransferRecommendationsCommand(int? FromShoppingListId, int? ToShoppingListId)
+public record TransferRecommendationsCommand(int FromShoppingListId, int ToShoppingListId)
     : IRequest<IResult>;
 
 public class TransferRecommendationsHandler(
@@ -42,9 +41,9 @@ public class TransferRecommendationsHandler(
             .Where(r => r.HouseholdId == householdId && r.ShoppingListId == command.FromShoppingListId)
             .ToListAsync(ct);
 
-        // Names already present in the destination scope. Matched case-insensitively,
+        // Names already present in the destination list. Matched case-insensitively,
         // mirroring ShoppingListHelpers.GetExistingRecommendationNames, so a collision is
-        // caught before it can trip the partial unique index.
+        // caught before it can trip the unique index.
         var destinationNames = await repository.Query()
             .Where(r => r.HouseholdId == householdId && r.ShoppingListId == command.ToShoppingListId)
             .Select(r => r.Name.ToLower())
