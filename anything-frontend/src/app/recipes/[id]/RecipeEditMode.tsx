@@ -448,7 +448,7 @@ export function RecipeEditMode({ recipeId }: Props) {
     if (current === step.text) {
       clearStepEdit(stepId);
     } else {
-      handleSaveStep(stepId, step.order ?? 0);
+      void handleSaveStep(stepId, step.order ?? 0);
     }
   };
 
@@ -747,7 +747,7 @@ export function RecipeEditMode({ recipeId }: Props) {
                 onKeyDown={(e) => {
                   if (isSubmitKey(e)) {
                     e.preventDefault();
-                    handleAddStep();
+                    void handleAddStep();
                   }
                 }}
                 placeholder="Step description..."
