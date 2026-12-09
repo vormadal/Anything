@@ -880,15 +880,6 @@ export function createEventsTicketResponseFromDiscriminatorValue(parseNode: Pars
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ExportRecipeTagsResponse}
- */
-// @ts-ignore
-export function createExportRecipeTagsResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoExportRecipeTagsResponse;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ExportUnitsResponse}
  */
 // @ts-ignore
@@ -1035,15 +1026,6 @@ export function createImportRecipeRequestFromDiscriminatorValue(parseNode: Parse
 // @ts-ignore
 export function createImportRecipeStepRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoImportRecipeStepRequest;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {ImportRecipeTagsRequest}
- */
-// @ts-ignore
-export function createImportRecipeTagsRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoImportRecipeTagsRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1565,29 +1547,11 @@ export interface CreateRecipeStepRequest extends Parsable {
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {RecipeTagExportItem}
- */
-// @ts-ignore
-export function createRecipeTagExportItemFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoRecipeTagExportItem;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {RecipeTag}
  */
 // @ts-ignore
 export function createRecipeTagFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoRecipeTag;
-}
-/**
- * Creates a new instance of the appropriate class based on discriminator value
- * @param parseNode The parse node to use to read the discriminator value and create the object
- * @returns {RecipeTagImportExportItem}
- */
-// @ts-ignore
-export function createRecipeTagImportExportItemFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
-    return deserializeIntoRecipeTagImportExportItem;
 }
 export interface CreateRecipeTagRequest extends Parsable {
     /**
@@ -3097,17 +3061,6 @@ export function deserializeIntoEventsTicketResponse(eventsTicketResponse: Partia
 }
 /**
  * The deserialization information for the current model
- * @param ExportRecipeTagsResponse The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoExportRecipeTagsResponse(exportRecipeTagsResponse: Partial<ExportRecipeTagsResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "recipes": n => { exportRecipeTagsResponse.recipes = n.getCollectionOfObjectValues<RecipeTagExportItem>(createRecipeTagExportItemFromDiscriminatorValue); },
-    }
-}
-/**
- * The deserialization information for the current model
  * @param ExportUnitsResponse The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3343,17 +3296,6 @@ export function deserializeIntoImportRecipeStepRequest(importRecipeStepRequest: 
     return {
         "order": n => { importRecipeStepRequest.order = n.getNumberValue(); },
         "text": n => { importRecipeStepRequest.text = n.getStringValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param ImportRecipeTagsRequest The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoImportRecipeTagsRequest(importRecipeTagsRequest: Partial<ImportRecipeTagsRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "recipes": n => { importRecipeTagsRequest.recipes = n.getCollectionOfObjectValues<RecipeTagImportExportItem>(createRecipeTagImportExportItemFromDiscriminatorValue); },
     }
 }
 /**
@@ -3942,31 +3884,6 @@ export function deserializeIntoRecipeTag(recipeTag: Partial<RecipeTag> | undefin
         "id": n => { recipeTag.id = n.getNumberValue(); },
         "name": n => { recipeTag.name = n.getStringValue(); },
         "recipeId": n => { recipeTag.recipeId = n.getNumberValue(); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param RecipeTagExportItem The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoRecipeTagExportItem(recipeTagExportItem: Partial<RecipeTagExportItem> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "ingredients": n => { recipeTagExportItem.ingredients = n.getCollectionOfPrimitiveValues<string>(); },
-        "recipeName": n => { recipeTagExportItem.recipeName = n.getStringValue(); },
-        "tags": n => { recipeTagExportItem.tags = n.getCollectionOfPrimitiveValues<string>(); },
-    }
-}
-/**
- * The deserialization information for the current model
- * @param RecipeTagImportExportItem The instance to deserialize into.
- * @returns {Record<string, (node: ParseNode) => void>}
- */
-// @ts-ignore
-export function deserializeIntoRecipeTagImportExportItem(recipeTagImportExportItem: Partial<RecipeTagImportExportItem> | undefined = {}) : Record<string, (node: ParseNode) => void> {
-    return {
-        "recipeName": n => { recipeTagImportExportItem.recipeName = n.getStringValue(); },
-        "tags": n => { recipeTagImportExportItem.tags = n.getCollectionOfPrimitiveValues<string>(); },
     }
 }
 /**
@@ -5157,12 +5074,6 @@ export interface EventsTicketResponse extends Parsable {
      */
     ticket?: string | null;
 }
-export interface ExportRecipeTagsResponse extends Parsable {
-    /**
-     * The recipes property
-     */
-    recipes?: RecipeTagExportItem[] | null;
-}
 export interface ExportUnitsResponse extends Parsable {
     /**
      * The units property
@@ -5510,12 +5421,6 @@ export interface ImportRecipeStepRequest extends Parsable {
      * The text property
      */
     text?: string | null;
-}
-export interface ImportRecipeTagsRequest extends Parsable {
-    /**
-     * The recipes property
-     */
-    recipes?: RecipeTagImportExportItem[] | null;
 }
 export interface ImportUnitsRequest extends Parsable {
     /**
@@ -6424,30 +6329,6 @@ export interface RecipeTag extends Parsable {
      * The recipeId property
      */
     recipeId?: number | null;
-}
-export interface RecipeTagExportItem extends Parsable {
-    /**
-     * The ingredients property
-     */
-    ingredients?: string[] | null;
-    /**
-     * The recipeName property
-     */
-    recipeName?: string | null;
-    /**
-     * The tags property
-     */
-    tags?: string[] | null;
-}
-export interface RecipeTagImportExportItem extends Parsable {
-    /**
-     * The recipeName property
-     */
-    recipeName?: string | null;
-    /**
-     * The tags property
-     */
-    tags?: string[] | null;
 }
 export interface RefreshTokenRequest extends Parsable {
     /**
@@ -7945,17 +7826,6 @@ export function serializeEventsTicketResponse(writer: SerializationWriter, event
 }
 /**
  * Serializes information the current object
- * @param ExportRecipeTagsResponse The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeExportRecipeTagsResponse(writer: SerializationWriter, exportRecipeTagsResponse: Partial<ExportRecipeTagsResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!exportRecipeTagsResponse || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<RecipeTagExportItem>("recipes", exportRecipeTagsResponse.recipes, serializeRecipeTagExportItem);
-}
-/**
- * Serializes information the current object
  * @param ExportUnitsResponse The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -8194,17 +8064,6 @@ export function serializeImportRecipeStepRequest(writer: SerializationWriter, im
     if (!importRecipeStepRequest || isSerializingDerivedType) { return; }
     writer.writeNumberValue("order", importRecipeStepRequest.order);
     writer.writeStringValue("text", importRecipeStepRequest.text);
-}
-/**
- * Serializes information the current object
- * @param ImportRecipeTagsRequest The instance to serialize from.
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeImportRecipeTagsRequest(writer: SerializationWriter, importRecipeTagsRequest: Partial<ImportRecipeTagsRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!importRecipeTagsRequest || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfObjectValues<RecipeTagImportExportItem>("recipes", importRecipeTagsRequest.recipes, serializeRecipeTagImportExportItem);
 }
 /**
  * Serializes information the current object
@@ -8793,31 +8652,6 @@ export function serializeRecipeTag(writer: SerializationWriter, recipeTag: Parti
     writer.writeNumberValue("id", recipeTag.id);
     writer.writeStringValue("name", recipeTag.name);
     writer.writeNumberValue("recipeId", recipeTag.recipeId);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param RecipeTagExportItem The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeRecipeTagExportItem(writer: SerializationWriter, recipeTagExportItem: Partial<RecipeTagExportItem> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!recipeTagExportItem || isSerializingDerivedType) { return; }
-    writer.writeCollectionOfPrimitiveValues<string>("ingredients", recipeTagExportItem.ingredients);
-    writer.writeStringValue("recipeName", recipeTagExportItem.recipeName);
-    writer.writeCollectionOfPrimitiveValues<string>("tags", recipeTagExportItem.tags);
-}
-/**
- * Serializes information the current object
- * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
- * @param RecipeTagImportExportItem The instance to serialize from.
- * @param writer Serialization writer to use to serialize this model
- */
-// @ts-ignore
-export function serializeRecipeTagImportExportItem(writer: SerializationWriter, recipeTagImportExportItem: Partial<RecipeTagImportExportItem> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
-    if (!recipeTagImportExportItem || isSerializingDerivedType) { return; }
-    writer.writeStringValue("recipeName", recipeTagImportExportItem.recipeName);
-    writer.writeCollectionOfPrimitiveValues<string>("tags", recipeTagImportExportItem.tags);
 }
 /**
  * Serializes information the current object
