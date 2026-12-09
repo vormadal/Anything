@@ -67,9 +67,11 @@ jest.mock('@/hooks/useRecommendations', () => ({
 
 // Mock next/navigation
 const mockPush = jest.fn()
+const mockBack = jest.fn()
+const mockReplace = jest.fn()
 let mockEditParam = false
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }),
   useParams: () => ({ id: '1' }),
   usePathname: () => '/recipes/1',
   useSearchParams: () => ({ get: (key: string) => (key === 'edit' && mockEditParam ? 'true' : null) }),
@@ -192,11 +194,11 @@ describe('RecipeDetailPage', () => {
     // instead of navigating to a separate route — see issue #621.
     expect(mockPush).toHaveBeenCalledWith('?edit=true')
     await waitFor(() => {
-      expect(screen.getByPlaceholderText('Ingredient name')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeInTheDocument()
     })
   })
 
-  it('should show edit-mode-only dropdown options and no Done button once in edit mode', async () => {
+  it('should show edit-mode-only dropdown options and a Done floating action once in edit mode', async () => {
     const user = userEvent.setup()
     mockDetailsGet.mockResolvedValue(buildDetail({ link: 'https://example.com/recipe' }))
 
@@ -213,15 +215,47 @@ describe('RecipeDetailPage', () => {
       expect(screen.getByPlaceholderText('Recipe name')).toBeInTheDocument()
     })
 
-    // There is no client-side "Done" button — the header back-chevron is the
-    // only way out, so a single back-press always leaves edit mode.
-    expect(screen.queryByRole('button', { name: /Done/i })).not.toBeInTheDocument()
+    // The burger, not a back arrow, sits on /recipes/1, so edit mode needs its
+    // own way out: a single "Done" pill, not the view's dial.
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Page actions' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit recipe' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'More options' }))
     expect(await screen.findByRole('menuitem', { name: /Reimport from URL/i })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Delete Recipe/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Page actions' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit recipe' })).not.toBeInTheDocument()
+  })
+
+  it('should go back to the view when Done is chosen after entering edit mode from it', async () => {
+    const user = userEvent.setup()
+
+    render(<RecipeDetailPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Recipe')).toBeInTheDocument()
+    })
+
+    await expandPageActions(user)
+    await user.click(screen.getByRole('button', { name: 'Edit recipe' }))
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+
+    expect(mockBack).toHaveBeenCalled()
+    expect(mockReplace).not.toHaveBeenCalled()
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText('Recipe name')).not.toBeInTheDocument()
+    })
+  })
+
+  it('should replace the URL when Done is chosen on a page opened straight in edit mode', async () => {
+    const user = userEvent.setup()
+    mockEditParam = true
+
+    render(<RecipeDetailPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Done' }))
+
+    expect(mockReplace).toHaveBeenCalledWith('/recipes/1')
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
   it('should reimport the recipe from the edit-mode dropdown', async () => {
