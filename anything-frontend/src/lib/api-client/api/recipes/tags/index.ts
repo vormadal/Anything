@@ -6,10 +6,6 @@ import { createTopTagResponseFromDiscriminatorValue, type TopTagResponse } from 
 // @ts-ignore
 import { CatalogRequestBuilderRequestsMetadata, type CatalogRequestBuilder } from './catalog/index';
 // @ts-ignore
-import { ExportRequestBuilderRequestsMetadata, type ExportRequestBuilder } from './exportEscaped/index';
-// @ts-ignore
-import { ImportRequestBuilderRequestsMetadata, type ImportRequestBuilder } from './importEscaped/index';
-// @ts-ignore
 import { type WithNameItemRequestBuilder, WithNameItemRequestBuilderRequestsMetadata } from './item/index';
 // @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
@@ -22,14 +18,6 @@ export interface TagsRequestBuilder extends BaseRequestBuilder<TagsRequestBuilde
      * The catalog property
      */
     get catalog(): CatalogRequestBuilder;
-    /**
-     * The export property
-     */
-    get exportEscaped(): ExportRequestBuilder;
-    /**
-     * The import property
-     */
-    get importEscaped(): ImportRequestBuilder;
     /**
      * Gets an item from the ApiSdk.api.recipes.tags.item collection
      * @param name Unique identifier of the item
@@ -64,12 +52,6 @@ export const TagsRequestBuilderNavigationMetadata: Record<Exclude<keyof TagsRequ
     },
     catalog: {
         requestsMetadata: CatalogRequestBuilderRequestsMetadata,
-    },
-    exportEscaped: {
-        requestsMetadata: ExportRequestBuilderRequestsMetadata,
-    },
-    importEscaped: {
-        requestsMetadata: ImportRequestBuilderRequestsMetadata,
     },
 };
 /**
