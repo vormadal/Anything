@@ -74,26 +74,6 @@ public static class RecipeEndpoints
         .RequireAuthorization()
         .RequireHouseholdManager();
 
-        group.MapGet("/tags/export", async (IMediator mediator) =>
-        {
-            return await mediator.Send(new ExportRecipeTagsQuery());
-        })
-        .WithName("ExportRecipeTags")
-        .Produces<ExportRecipeTagsResponse>(StatusCodes.Status200OK)
-        .RequireAuthorization()
-        .RequireHouseholdManager();
-
-        group.MapPost("/tags/import", async ([FromBody] ImportRecipeTagsRequest request, IMediator mediator) =>
-        {
-            return await mediator.Send(new ImportRecipeTagsCommand(request.Recipes));
-        })
-        .WithName("ImportRecipeTags")
-        .Produces(StatusCodes.Status204NoContent)
-        .Produces(StatusCodes.Status400BadRequest)
-        .WithParameterValidation()
-        .RequireAuthorization()
-        .RequireHouseholdManager();
-
         group.MapGet("/{id}", async (int id, IMediator mediator) =>
         {
             return await mediator.Send(new GetRecipeByIdQuery(id));

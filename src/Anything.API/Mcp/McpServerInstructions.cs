@@ -46,5 +46,22 @@ public static class McpServerInstructions
 
         Every item belongs to one shopping list; the same name on two lists is
         two items, each with its own category.
+
+        Recipe tags, on request: tags like Vegetarian, Quick or Dessert, used to
+        filter recipes and plan meals.
+        1. Call list_recipe_tags and reuse existing tags; keep the household's
+           language and spelling, and suggest a new tag only when it fits several
+           recipes.
+        2. Read recipes with list_recipes (untaggedOnly=true to fill gaps, tag=...
+           to review one tag, includeSteps=true when the method matters) or
+           get_recipe for one recipe in full. Judge each dish by its name,
+           ingredients, cook time, notes and steps, not the name alone.
+        3. Propose tags as a compact table and flag recipes you're unsure about.
+           Save with add_recipe_tags once the user agrees, and take tags off with
+           remove_recipe_tags. Both leave a recipe's other tags alone and accept
+           one recipe or many per call.
+        4. To tidy the tags themselves: rename_recipe_tag (renaming onto an
+           existing tag merges them; also fixes casing) and delete_recipe_tag
+           (removes it from every recipe; ask first). Tags match ignoring case.
         """;
 }

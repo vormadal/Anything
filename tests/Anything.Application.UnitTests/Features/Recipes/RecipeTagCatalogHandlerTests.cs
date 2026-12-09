@@ -217,6 +217,28 @@ public class RenameRecipeTagHandlerTests
         Assert.Null(supperTag.DeletedOn);
         Assert.Equal("supper", supperTag.Name);
     }
+
+    [Fact]
+    public async Task Handle_CaseOnlyRename_RenamesInsteadOfDeleting()
+    {
+        var tag1 = new RecipeTag { Id = 1, RecipeId = 1, Name = "dinner" };
+        var tag2 = new RecipeTag { Id = 2, RecipeId = 2, Name = "DINNER" };
+        _recipeRepo.Query().Returns(new List<Recipe>
+        {
+            new() { Id = 1, HouseholdId = 1, Name = "R1" },
+            new() { Id = 2, HouseholdId = 1, Name = "R2" }
+        }.AsAsyncQueryable());
+        _tagRepo.Query().Returns(new List<RecipeTag> { tag1, tag2 }.AsAsyncQueryable());
+
+        var result = await new RenameRecipeTagHandler(_recipeRepo, _tagRepo, _householdContext, _unitOfWork, _timeProvider)
+            .Handle(new RenameRecipeTagCommand("dinner", "Dinner"), TestContext.Current.CancellationToken);
+
+        Assert.IsType<NoContent>(result);
+        Assert.Null(tag1.DeletedOn);
+        Assert.Null(tag2.DeletedOn);
+        Assert.Equal("Dinner", tag1.Name);
+        Assert.Equal("Dinner", tag2.Name);
+    }
 }
 
 public class DeleteRecipeTagByNameHandlerTests

@@ -31,14 +31,11 @@ public class RenameRecipeTagHandler(
         if (matchingTags.Count == 0)
             return Results.NotFound(RecipeTagCatalogErrors.NotFound);
 
-        var affectedRecipeIds = matchingTags.Select(t => t.RecipeId).ToHashSet();
-        var recipeIdsWithNewName = await tagRepository.Query()
-            .Where(t => t.DeletedOn == null
-                && affectedRecipeIds.Contains(t.RecipeId)
-                && t.Name.ToLower() == command.NewName.ToLower())
-            .Select(t => t.RecipeId)
-            .ToListAsync(ct);
-        var collidingRecipeIds = recipeIdsWithNewName.ToHashSet();
+        // A case-only rename ("warm" -> "Warm") matches the tag itself, so it
+        // must not be treated as a collision — that would delete every match.
+        HashSet<int> collidingRecipeIds = string.Equals(command.OldName, command.NewName, StringComparison.OrdinalIgnoreCase)
+            ? []
+            : await RecipeIdsAlreadyTagged(matchingTags.Select(t => t.RecipeId).ToHashSet(), command.NewName, ct);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         foreach (var tag in matchingTags)
@@ -58,4 +55,12 @@ public class RenameRecipeTagHandler(
         await unitOfWork.SaveChanges(ct);
         return Results.NoContent();
     }
+
+    private async Task<HashSet<int>> RecipeIdsAlreadyTagged(HashSet<int> recipeIds, string name, CancellationToken ct) =>
+        (await tagRepository.Query()
+            .Where(t => t.DeletedOn == null
+                && recipeIds.Contains(t.RecipeId)
+                && t.Name.ToLower() == name.ToLower())
+            .Select(t => t.RecipeId)
+            .ToListAsync(ct)).ToHashSet();
 }

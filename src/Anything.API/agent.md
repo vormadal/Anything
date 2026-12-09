@@ -11,7 +11,7 @@ Thin HTTP layer. Endpoints extract request data and dispatch to `IMediator.Send(
 - `Realtime/` — `SseConnectionManager` (household-scoped broadcast) + `SseRealtimeNotifier` + `SseTicketService` (short-lived connect tickets) for Server-Sent Events push notifications
 - `Middleware/StorageUnavailableExceptionHandler.cs` — the only `IExceptionHandler`: maps `StorageUnavailableException` (thrown by `MinioStorageService.Upload`/`Delete` on any storage failure, including the HTML-instead-of-XML parse error a proxy in front of a dead MinIO produces) to a 503 ProblemDetails. `app.UseExceptionHandler` runs right after `UseForwardedHeaders`, so every other unhandled exception now returns a ProblemDetails 500 too, rather than an empty body — except `BadHttpRequestException`, whose own status (400) its `StatusCodeSelector` preserves; without it, minimal-API binding failures in Development/tests (`ThrowOnBadRequest`) turn into 500s, which `NoteEndpointTests.UploadNoteImage_WithoutFile_ReturnsBadRequest` caught. The frontend maps the 503 in one place, `uploadErrorMessage` in `src/lib/images.ts`.
 - `Authentication/` — personal access tokens (`PersonalAccessTokenAuthenticationHandler`, `PersonalAccessTokenDefaults`) for `/mcp`; see "MCP endpoint" below
-- `Mcp/` — MCP tools (`ShoppingCategoryTools`) and the server instructions Claude reads
+- `Mcp/` — MCP tools (`ShoppingCategoryTools`, `RecipeTagTools`), shared plumbing (`McpToolSupport`: household header, role check, paging) and the server instructions Claude reads
 - `Program.cs` — app bootstrap: DI registration, middleware pipeline, endpoint mapping
 - `DependencyInjection.cs` — extension methods for wiring up API-layer services
 
@@ -34,7 +34,7 @@ Thin HTTP layer. Endpoints extract request data and dispatch to `IMediator.Send(
 
 ## MCP endpoint (`/mcp`)
 
-A Model Context Protocol server (`ModelContextProtocol.AspNetCore`) for Claude custom connectors, currently scoped to categorizing shopping-list suggestions. Claude adds it as a custom connector with a static `Authorization: Bearer anyt_…` header (a personal access token from `/api/personal-access-tokens`); that works on claude.ai mobile too, so there is deliberately no OAuth server.
+A Model Context Protocol server (`ModelContextProtocol.AspNetCore`) for Claude custom connectors: categorizing shopping-list suggestions and tagging recipes. Tool names share one namespace across all tool classes, so a new class must not reuse a name (`get_household` lives in `ShoppingCategoryTools` and reports recipe counts too). A new tool class needs `.WithTools<T>()` in `Program.cs` and a section in `McpServerInstructions`. Claude adds it as a custom connector with a static `Authorization: Bearer anyt_…` header (a personal access token from `/api/personal-access-tokens`); that works on claude.ai mobile too, so there is deliberately no OAuth server.
 
 - **Credentials are split by path, not tried in turn.** The default auth scheme is a policy scheme (`PersonalAccessTokenDefaults.SelectorScheme`) that forwards `/mcp` to the token handler and everything else to JWT bearer. A token is never valid on `/api` (so a leaked token can't mint more tokens or read the rest of the app) and the browser JWT is never valid on `/mcp`.
 - **A token is bound to one household**, carried as the `household_id` claim. `HouseholdMiddleware` uses the claim instead of `X-Household-Id` whenever it's present, and still runs the membership check, so removing a member stops their tokens without touching the token rows.
