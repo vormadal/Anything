@@ -2862,6 +2862,10 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
   test("household recipe tags page", async ({ page }) => {
     await page.goto("/households/1/recipes/tags");
     await page.waitForLoadState("networkidle");
+    // The Import & Export tab was removed (bulk tagging moved to MCP); with one
+    // section left there is no tab bar. Asserted so a stale baseline fails loudly.
+    await expect(page.getByRole("heading", { name: "Recipe Tags", level: 1 })).toBeVisible();
+    await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page).toHaveScreenshot(
       "household-recipe-tags.png",
       screenshotOptions

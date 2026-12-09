@@ -153,7 +153,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// MCP server for Claude custom connectors (shopping-item categorization).
+// MCP server for Claude custom connectors (shopping-item categories, recipe tags).
 // Stateless is required, not just preferred: it makes the SDK run tools on the
 // request's own DI scope, which is what carries the IHouseholdContext that
 // HouseholdMiddleware filled from the token. A stateful session would resolve
@@ -165,6 +165,7 @@ builder.Services.AddMcpServer(options =>
     })
     .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<ShoppingCategoryTools>()
+    .WithTools<RecipeTagTools>()
     .AddAuthorizationFilters();
 
 var app = builder.Build();

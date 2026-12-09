@@ -1,16 +1,15 @@
 using System.ComponentModel;
 using System.Text;
+using Anything.Application.Features.Recipes.Queries;
 using Anything.Application.Features.Recommendations.Commands;
 using Anything.Application.Features.Recommendations.Queries;
 using Anything.Application.Features.SuggestionCategories.Commands;
 using Anything.Application.Features.SuggestionCategories.Queries;
-using Anything.Core.Constants;
 using Anything.Core.Entities;
 using Anything.Core.Repositories;
 using Anything.Core.Services;
 using Anything.Mediator;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -34,8 +33,7 @@ public record ItemRename(
 /// token's household claim. That only works because the transport is stateless,
 /// which makes the SDK invoke tools on the request's own service scope.
 /// <para>
-/// Every result starts with the household's name, so which household is being
-/// changed is visible in each tool call Claude shows, not only at the start.
+/// Every result starts with the household's name (<see cref="McpToolSupport.Header"/>).
 /// </para>
 /// </summary>
 [McpServerToolType]
@@ -49,17 +47,19 @@ public sealed class ShoppingCategoryTools(
     private const string NoUnit = "-";
 
     [McpServerTool(Name = "get_household", Title = "Current household", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Shows which household this connection works on, your role in it, and how many shopping items are still uncategorized. Call this first and tell the user which household you are working on.")]
+    [Description("Shows which household this connection works on, your role in it, how many shopping items are still uncategorized and how many recipes are untagged. Call this first and tell the user which household you are working on.")]
     public async Task<string> GetHousehold(CancellationToken ct)
     {
         var categories = await mediator.Send(new GetSuggestionCategoriesQuery(), ct);
         var items = await mediator.Send(new GetAllRecommendationsQuery(), ct);
         var uncategorized = items.Count(i => i.CategoryId == null);
+        var recipes = await mediator.Send(new GetRecipeTagOverviewQuery(), ct);
 
         var text = new StringBuilder(await Header(ct));
-        text.AppendLine($"Your role: {householdContext.Role ?? "unknown"}{(CanWrite() ? "" : " (read-only: only owners and admins can change categories)")}");
+        text.AppendLine($"Your role: {householdContext.Role ?? "unknown"}{(CanWrite() ? "" : " (read-only: only owners and admins can make changes)")}");
         text.AppendLine($"Categories: {categories.Count}");
         text.AppendLine($"Shopping items: {items.Count}, of which uncategorized: {uncategorized}");
+        text.AppendLine($"Recipes: {recipes.Count}, of which untagged: {recipes.Count(r => r.Tags.Count == 0)}");
         return text.ToString();
     }
 
@@ -278,8 +278,7 @@ public sealed class ShoppingCategoryTools(
     private async Task<string> FormatItemPage(
         List<ShoppingListRecommendation> items, int limit, int offset, string what, CancellationToken ct)
     {
-        var pageSize = Math.Clamp(limit, 1, MaxPageSize);
-        var skip = Math.Max(offset, 0);
+        var (skip, pageSize) = McpToolSupport.Page(limit, offset, MaxPageSize);
         var page = items.Skip(skip).Take(pageSize).ToList();
 
         var text = new StringBuilder(await Header(ct));
@@ -299,26 +298,13 @@ public sealed class ShoppingCategoryTools(
         return text.ToString();
     }
 
-    private async Task<string> Header(CancellationToken ct)
-    {
-        var name = await householdRepository.Query().AsNoTracking()
-            .Where(h => h.Id == householdContext.HouseholdId)
-            .Select(h => h.Name)
-            .FirstOrDefaultAsync(ct);
-        return $"Household: {name ?? "unknown"} (id {householdContext.HouseholdId})\n";
-    }
+    private Task<string> Header(CancellationToken ct) =>
+        McpToolSupport.Header(householdRepository, householdContext, ct);
 
-    private static void ThrowIfFailed(IResult result, string fallbackMessage)
-    {
-        if (result is IStatusCodeHttpResult { StatusCode: >= 400 })
-            throw new McpException(result is IValueHttpResult { Value: string error } ? error : fallbackMessage);
-    }
+    private static void ThrowIfFailed(IResult result, string fallbackMessage) =>
+        McpToolSupport.ThrowIfFailed(result, fallbackMessage);
 
-    private bool CanWrite() => HouseholdRoles.IsManager(householdContext.Role);
+    private bool CanWrite() => McpToolSupport.CanWrite(householdContext);
 
-    private void EnsureCanWrite()
-    {
-        if (!CanWrite())
-            throw new McpException("Only household owners and admins can change categories.");
-    }
+    private void EnsureCanWrite() => McpToolSupport.EnsureCanWrite(householdContext, "categories");
 }

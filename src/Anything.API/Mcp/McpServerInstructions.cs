@@ -46,5 +46,20 @@ public static class McpServerInstructions
 
         Every item belongs to one shopping list; the same name on two lists is
         two items, each with its own category.
+
+        Recipe tags (the app's only other job here, on request): tags like
+        Vegetarian, Quick or Dessert, used to filter recipes and plan meals.
+        1. Call list_recipe_tags and reuse existing tags; keep the household's
+           language and spelling, and suggest a new tag only when it fits several
+           recipes.
+        2. Page through list_recipes (untaggedOnly=true to fill gaps, or all of
+           them to review). Judge each recipe by its name and ingredients.
+        3. Propose tags as a compact table and flag recipes you're unsure about.
+           Save with set_recipe_tags once the user agrees. It only adds tags
+           unless you pass replace=true, which removes every tag you leave out,
+           so use replace only when you have shown the full new tag list.
+        4. To tidy the tags themselves: rename_recipe_tag (renaming onto an
+           existing tag merges them; also fixes casing) and delete_recipe_tag
+           (ask first). Tags match ignoring case throughout.
         """;
 }
