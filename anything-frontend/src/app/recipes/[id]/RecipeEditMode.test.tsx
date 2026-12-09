@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { render } from '@/__tests__/utils/test-utils'
 import { RecipeEditMode } from './RecipeEditMode'
@@ -78,75 +78,85 @@ describe('RecipeEditMode', () => {
     mockImagesGet.mockResolvedValue([])
   })
 
-  it('should show Add Ingredient form', async () => {
+  async function openAddSheet(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Add ingredient' }))
+    return screen.findByRole('dialog', { name: 'Add ingredient' })
+  }
+
+  it('should open the add ingredient sheet with name, amount and unit fields', async () => {
+    const user = userEvent.setup()
     render(<Wrapper />)
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Ingredient name')).toBeInTheDocument()
-      expect(screen.getByPlaceholderText('Qty')).toBeInTheDocument()
-    })
+    const sheet = await openAddSheet(user)
+
+    expect(within(sheet).getByLabelText('Ingredient')).toHaveFocus()
+    expect(within(sheet).getByLabelText('Amount')).toBeInTheDocument()
+    expect(within(sheet).getByLabelText('Unit')).toBeInTheDocument()
   })
 
-  it('should add an ingredient', async () => {
+  it('should add an ingredient and keep the sheet open for the next one', async () => {
     const user = userEvent.setup()
     mockIngredientsPost.mockResolvedValueOnce({ id: 1, name: 'Flour', amount: 2, unit: 'cups', recipeId: 1 })
 
     render(<Wrapper />)
+    const sheet = await openAddSheet(user)
+
+    await user.type(within(sheet).getByLabelText('Ingredient'), 'Flour')
+    await user.type(within(sheet).getByLabelText('Amount'), '2')
+    await user.type(within(sheet).getByLabelText('Unit'), 'cups')
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText('Ingredient name')).toBeInTheDocument()
+      expect(mockIngredientsPost).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Flour', amount: 2, unit: 'cups' })
+      )
     })
-
-    await user.type(screen.getByPlaceholderText('Ingredient name'), 'Flour')
-    await user.type(screen.getByPlaceholderText('Qty'), '2')
-    await user.type(screen.getByPlaceholderText('Unit'), 'cups')
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }))
-
     await waitFor(() => {
-      expect(mockIngredientsPost).toHaveBeenCalledWith({
-        name: 'Flour',
-        amount: 2,
-        unit: 'cups',
-        group: undefined,
-      })
+      expect(within(sheet).getByLabelText('Ingredient')).toHaveValue('')
     })
+    expect(screen.getByRole('dialog', { name: 'Add ingredient' })).toBeInTheDocument()
+    expect(within(sheet).getByLabelText('Ingredient')).toHaveFocus()
   })
 
-  it('should not submit add ingredient form when name is empty', async () => {
+  it('should not submit an ingredient without a name', async () => {
     const user = userEvent.setup()
-
     render(<Wrapper />)
+    const sheet = await openAddSheet(user)
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Ingredient name')).toBeInTheDocument()
-    })
-
-    await user.type(screen.getByPlaceholderText('Qty'), '2')
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }))
+    await user.type(within(sheet).getByLabelText('Amount'), '2')
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
 
     expect(mockIngredientsPost).not.toHaveBeenCalled()
   })
 
+  it('should show an inline error instead of submitting a negative amount', async () => {
+    const user = userEvent.setup()
+    render(<Wrapper />)
+    const sheet = await openAddSheet(user)
+
+    await user.type(within(sheet).getByLabelText('Ingredient'), 'Flour')
+    await user.type(within(sheet).getByLabelText('Amount'), '-1')
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
+
+    expect(await within(sheet).findByText('Amount must be a number of zero or more')).toBeInTheDocument()
+    expect(mockIngredientsPost).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('should add an ingredient without amount', async () => {
     const user = userEvent.setup()
-    mockIngredientsPost.mockResolvedValueOnce({ id: 2, name: 'Salt', amount: null, unit: null, recipeId: 1 })
+    mockIngredientsPost.mockResolvedValueOnce({ id: 2, name: 'Salt', recipeId: 1 })
 
     render(<Wrapper />)
+    const sheet = await openAddSheet(user)
+
+    await user.type(within(sheet).getByLabelText('Ingredient'), 'Salt')
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText('Ingredient name')).toBeInTheDocument()
-    })
-
-    await user.type(screen.getByPlaceholderText('Ingredient name'), 'Salt')
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }))
-
-    await waitFor(() => {
-      expect(mockIngredientsPost).toHaveBeenCalledWith({
-        name: 'Salt',
-        amount: null,
-        unit: undefined,
-        group: undefined,
-      })
+      expect(mockIngredientsPost).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Salt', amount: null })
+      )
     })
   })
 
@@ -155,43 +165,29 @@ describe('RecipeEditMode', () => {
     mockIngredientsPost.mockRejectedValueOnce(new Error('Server error'))
 
     render(<Wrapper />)
+    const sheet = await openAddSheet(user)
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Ingredient name')).toBeInTheDocument()
-    })
-
-    await user.type(screen.getByPlaceholderText('Ingredient name'), 'Flour')
-    await user.type(screen.getByPlaceholderText('Qty'), '2')
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }))
+    await user.type(within(sheet).getByLabelText('Ingredient'), 'Flour')
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Failed to add ingredient. Please try again.')
     })
+    // The typed name survives a failed save.
+    expect(within(sheet).getByLabelText('Ingredient')).toHaveValue('Flour')
   })
 
-  it('should delete an ingredient', async () => {
-    const user = userEvent.setup()
+  it('should show each ingredient with its amount and unit', async () => {
     mockIngredientsGet.mockResolvedValue([
       { id: 5, name: 'Flour', amount: 2, unit: 'cups', recipeId: 1 },
     ])
-    mockIngredientByIdDelete.mockResolvedValueOnce(undefined)
 
     render(<Wrapper />)
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('Flour')).toBeInTheDocument()
-    })
-
-    const removeButton = screen.getByRole('button', { name: 'Remove ingredient' })
-    await user.click(removeButton)
-
-    await waitFor(() => {
-      expect(mockIngredientById).toHaveBeenCalledWith(5)
-      expect(mockIngredientByIdDelete).toHaveBeenCalled()
-    })
+    expect(await screen.findByRole('button', { name: 'Flour 2 cups' })).toBeInTheDocument()
   })
 
-  it('should save ingredient on blur', async () => {
+  it('should edit an ingredient from its sheet and close it on save', async () => {
     const user = userEvent.setup()
     mockIngredientsGet.mockResolvedValue([
       { id: 5, name: 'Flour', amount: 2, unit: 'cups', recipeId: 1 },
@@ -199,21 +195,44 @@ describe('RecipeEditMode', () => {
     mockIngredientByIdPut.mockResolvedValueOnce(undefined)
 
     render(<Wrapper />)
+    await user.click(await screen.findByRole('button', { name: 'Flour 2 cups' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit ingredient' })
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('Flour')).toBeInTheDocument()
-    })
-
-    const nameInput = screen.getByDisplayValue('Flour')
+    expect(within(sheet).getByLabelText('Amount')).toHaveValue(2)
+    const nameInput = within(sheet).getByLabelText('Ingredient')
     await user.clear(nameInput)
     await user.type(nameInput, 'Bread Flour')
-    await user.tab()
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
       expect(mockIngredientById).toHaveBeenCalledWith(5)
       expect(mockIngredientByIdPut).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Bread Flour' })
+        expect.objectContaining({ name: 'Bread Flour', amount: 2, unit: 'cups' })
       )
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Edit ingredient' })).not.toBeInTheDocument()
+    })
+  })
+
+  it('should delete an ingredient from its sheet', async () => {
+    const user = userEvent.setup()
+    mockIngredientsGet.mockResolvedValue([
+      { id: 5, name: 'Flour', amount: 2, unit: 'cups', recipeId: 1 },
+    ])
+    mockIngredientByIdDelete.mockResolvedValueOnce(undefined)
+
+    render(<Wrapper />)
+    await user.click(await screen.findByRole('button', { name: 'Flour 2 cups' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit ingredient' })
+    await user.click(within(sheet).getByRole('button', { name: 'Remove' }))
+
+    await waitFor(() => {
+      expect(mockIngredientById).toHaveBeenCalledWith(5)
+      expect(mockIngredientByIdDelete).toHaveBeenCalled()
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Edit ingredient' })).not.toBeInTheDocument()
     })
   })
 
@@ -401,20 +420,17 @@ describe('RecipeEditMode', () => {
 
       render(<Wrapper />)
 
-      await waitFor(() => {
-        expect(screen.getByDisplayValue('Flour')).toBeInTheDocument()
-      })
+      const ingredientRow = await screen.findByRole('button', { name: 'Flour 2 cups' })
 
-      expect(screen.getByDisplayValue('Flour')).toBeDisabled()
+      expect(ingredientRow).toBeDisabled()
       expect(screen.getByDisplayValue('Preheat oven')).toBeDisabled()
-      expect(screen.getByRole('button', { name: 'Remove ingredient' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Remove step' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Add step' })).toBeDisabled()
       expect(screen.getByPlaceholderText('Recipe name')).toBeDisabled()
       expect(screen.getByPlaceholderText('Recipe link (optional)')).toBeDisabled()
       expect(screen.getByPlaceholderText('Notes (optional)')).toBeDisabled()
-      expect(screen.getByPlaceholderText('Add a tag (e.g. vegetarian)').nextElementSibling).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
     })
 
     it('disables uploading and removing a photo while offline', async () => {
@@ -429,7 +445,7 @@ describe('RecipeEditMode', () => {
         expect(screen.getAllByAltText('Recipe image').length).toBeGreaterThan(0)
       })
 
-      expect(screen.getByRole('button', { name: 'Upload Photo' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Add photo' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Remove image' })).toBeDisabled()
     })
   })

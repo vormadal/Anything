@@ -3291,12 +3291,10 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     await expect(page).toHaveScreenshot("recipe-detail-header-menu.png", screenshotOptions);
   });
 
-  // ---- Recipe Edit Mode (issue #621: merged into the detail page, no Done button) ----
+  // ---- Recipe Edit Mode (issue #621: merged into the detail page; "Done" FAB leaves it) ----
 
-  test("recipe detail page - edit mode", async ({ page }) => {
-    // /api/recipes/1 (exact) is the per-resource GET used by edit mode; more
-    // specific than the general /api/recipes/\d+/ catch-all, so it's
-    // registered after setupApiMocks for higher LIFO priority.
+  /** Ingredients/steps for the edit screen, which fetches them separately from /details. */
+  async function mockRecipeEditLists(page: Page) {
     await page.route(/\/api\/recipes\/\d+\/ingredients$/, (route) =>
       route.fulfill({
         json: [
@@ -3313,9 +3311,50 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
         ],
       })
     );
+  }
+
+  test("recipe detail page - edit mode", async ({ page }) => {
+    await mockRecipeEditLists(page);
     await page.goto("/recipes/1?edit=true");
     await page.waitForLoadState("networkidle");
+    // Assert the new layout rendered: a stale pre-redesign baseline would
+    // otherwise pass quietly under the 2% threshold.
+    await expect(page.getByRole("button", { name: "Spaghetti 200 g" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add ingredient" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
     await expect(page).toHaveScreenshot("recipe-detail-edit-mode.png", screenshotOptions);
+  });
+
+  test("recipe detail page - edit mode, add ingredient sheet", async ({ page }) => {
+    await mockRecipeEditLists(page);
+    await page.goto("/recipes/1?edit=true");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Add ingredient" }).click();
+    const sheet = page.getByRole("dialog", { name: "Add ingredient" });
+    // "Butter" is a household suggestion that is not already in the recipe.
+    await sheet.getByLabel("Ingredient").fill("Bu");
+    await expect(sheet.getByRole("button", { name: "Butter" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "tbsp" })).toBeVisible();
+    await expect(page).toHaveScreenshot("recipe-edit-add-ingredient-sheet.png", {
+      ...screenshotOptions,
+      // A fixed bottom sheet over a full-page capture stretches the overlay.
+      fullPage: false,
+    });
+  });
+
+  test("recipe detail page - edit mode, edit ingredient sheet", async ({ page }) => {
+    await mockRecipeEditLists(page);
+    await page.goto("/recipes/1?edit=true");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Spaghetti 200 g" }).click();
+    const sheet = page.getByRole("dialog", { name: "Edit ingredient" });
+    await expect(sheet.getByLabel("Ingredient")).toHaveValue("Spaghetti");
+    await expect(sheet.getByRole("button", { name: "Remove" })).toBeVisible();
+    await expect(page).toHaveScreenshot("recipe-edit-edit-ingredient-sheet.png", {
+      ...screenshotOptions,
+      // A fixed bottom sheet over a full-page capture stretches the overlay.
+      fullPage: false,
+    });
   });
 });
 
@@ -3404,11 +3443,8 @@ test.describe("Visual Snapshots - Recipes (desktop)", () => {
     );
     await page.goto("/recipes/1?edit=true");
     await page.waitForLoadState("networkidle");
-    // Both lists rendered (the ingredient rows and the add form share the
-    // "Ingredient name" placeholder, hence .first()).
-    await expect(
-      page.getByRole("textbox", { name: "Ingredient name" }).first()
-    ).toHaveValue("Spaghetti");
+    // Both lists rendered in the redesigned layout.
+    await expect(page.getByRole("button", { name: "Spaghetti 200 g" })).toBeVisible();
     await expect(page.getByPlaceholder("Step description...")).toBeVisible();
     await expect(page).toHaveScreenshot(
       "recipe-detail-edit-mode-desktop.png",

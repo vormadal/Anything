@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Pencil, ShoppingCart, MoreVertical, CalendarPlus, Trash2, RefreshCw, ChefHat, Share2 } from "lucide-react";
+import { Check, Pencil, ShoppingCart, MoreVertical, CalendarPlus, Trash2, RefreshCw, ChefHat, Share2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,7 @@ import { ShareRecipeDialog } from "@/components/ShareRecipeDialog";
 import { RecipeView } from "./RecipeView";
 import { RecipeEditMode } from "./RecipeEditMode";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useCookingMode } from "@/context/CookingModeContext";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -188,9 +188,34 @@ export default function RecipeDetailPage() {
     };
   }, [isEditMode, recipe?.link, setHeaderActions, isOnline]);
 
+  // Set when edit mode was entered from the view on this page, so leaving it can
+  // pop that history entry instead of stacking a second copy of the view.
+  const enteredEditHereRef = useRef(false);
+
+  const enterEditMode = () => {
+    enteredEditHereRef.current = true;
+    setIsEditMode(true);
+    router.push("?edit=true");
+  };
+
+  const leaveEditMode = () => {
+    // Fields save on blur; blurring first makes sure the last edit is sent even
+    // when the browser doesn't move focus to the button (Safari on a tap).
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setIsEditMode(false);
+    if (enteredEditHereRef.current) {
+      enteredEditHereRef.current = false;
+      router.back();
+    } else {
+      // Opened straight on ?edit=true (a new recipe, a link or a reload): there is
+      // no view entry behind us to go back to, so swap the URL in place.
+      router.replace(`/recipes/${recipeId}`);
+    }
+  };
+
   usePageActions(
     isEditMode
-      ? []
+      ? [{ label: "Done", icon: Check, onSelect: leaveEditMode }]
       : [
           {
             label: isCooking ? "Stop cooking" : "Start cooking",
@@ -209,10 +234,7 @@ export default function RecipeDetailPage() {
           {
             label: "Edit recipe",
             icon: Pencil,
-            onSelect: () => {
-              setIsEditMode(true);
-              router.push("?edit=true");
-            },
+            onSelect: enterEditMode,
           },
         ]
   );

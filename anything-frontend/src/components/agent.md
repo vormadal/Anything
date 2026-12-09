@@ -32,7 +32,7 @@ Pages don't choose it — `AppLayout` derives it from the URL with `backHrefFor`
 
 - **A new route needs no wiring** unless it breaks the rules: a new drawer section belongs in `MENU_PATHS` (and `MENU_DETAIL_PATTERNS` if its detail is `/<section>/<id>`), and a URL segment with no page of its own (`/renovation/1/rooms`) in `NON_PAGE_PATTERNS`, or the fallback href 404s. Add a case to `navigation.test.ts` either way.
 - **Don't reintroduce per-page `setLeftAction`.** It used to exist, and list/recipe/note detail pages showed a back arrow while bill/storage detail pages showed the burger.
-- **Edit modes need their own way out.** With the burger on `/lists/12`, the back arrow no longer exits `?edit=true`, so every list's edit mode registers a "Done" FAB action. A future in-page edit mode (recipes' `?edit=true` has a Cancel/Save in its header) must offer an exit the same way.
+- **Edit modes need their own way out.** With the burger on `/lists/12`, the back arrow no longer exits `?edit=true`, so every list's edit mode registers a "Done" FAB action, and so does the recipe page's (`recipes/[id]/page.tsx`, same back-vs-replace logic as lists). A future in-page edit mode must offer an exit the same way.
 
 ## Page actions (`FloatingActions`, `HeaderMenu`)
 
@@ -49,6 +49,16 @@ Things that are easy to get wrong:
 - **Labels are visible text now, not just an `aria-label`.** Write them as a person would say them ("New bill", not "Add" or "Create bill"), and check they don't collide with a form button on the next page (`bills/new` submits with "Add bill", which is why the FAB says "New bill").
 - **The bottom-right corner is taken.** `AppLayout` pads `<main>` by `pb-24` whenever actions exist so the last row isn't covered; toasts are `top-center` below the header; the food plan's "Today" pill moved bottom-left; and the FAB lifts itself above the cooking-mode bar (`useCookingDrawerVisible`). Don't add another `fixed bottom-* right-*` element — make it an action.
 - **Testing:** `renderWithClient` renders `FloatingActions`, so page tests query actions by role. A dial hides its items until expanded — call `expandPageActions(user)` from `@/__tests__/utils/test-utils` first. In Playwright use the `PageActions` page object (`e2e/pages/PageActions.ts`), which retries because a page's FAB can change shape while it loads (a list shows a lone "Edit items" until its items arrive, then becomes a dial).
+
+## Recipe edit mode (`app/recipes/[id]/RecipeEditMode.tsx`)
+
+Built phone-first: a photo strip, then cards (details, tags, ingredients, steps) that sit side by side from `lg`. Everything still saves on blur, so "Done" only leaves the mode (it blurs the focused field first, so the last edit is sent).
+
+- **Ingredients are edited in a bottom sheet, not inline.** A row is one button (name + an amount/unit pill) that opens `IngredientSheet` in edit mode (Save, Remove); "Add ingredient" opens it in add mode, which stays open and refocuses the name so several can be added in a row. The old inline row (grip + name + qty + unit + trash) left the name a few characters wide on a phone. Mount the sheet with a fresh `key` per opening — it seeds its fields from `initial` once.
+- **No `min` on the sheet's amount field.** Native constraint validation would block the submit before the inline "Amount must be…" error can render (form validation is never a toast, and a native bubble is no better).
+- **Fields share `recipeEditStyles.ts`:** 44px tall, `text-base` below `sm` (iOS zooms on focus under 16px) and `min-w-0` so grid/flex rows shrink instead of overflowing — the old cook-time/servings row pushed past the screen edge. Override with `cn()`, not string concatenation, or conflicting utilities (`text-base` vs `text-lg`) fight by stylesheet order.
+- **Steps are auto-growing textareas** (`useAutoGrow`): Enter saves, Shift+Enter adds a newline.
+- Visual coverage: `recipe-detail-edit-mode`, `recipe-detail-edit-mode-desktop`, and the two sheet states `recipe-edit-add-ingredient-sheet` / `recipe-edit-edit-ingredient-sheet` (viewport, not full page — a fixed sheet over a full-page capture stretches the overlay).
 
 ## Home page edit mode (`home/`)
 
