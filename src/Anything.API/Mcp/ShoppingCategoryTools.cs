@@ -53,7 +53,7 @@ public sealed class ShoppingCategoryTools(
         var categories = await mediator.Send(new GetSuggestionCategoriesQuery(), ct);
         var items = await mediator.Send(new GetAllRecommendationsQuery(), ct);
         var uncategorized = items.Count(i => i.CategoryId == null);
-        var recipes = await mediator.Send(new GetRecipeTagOverviewQuery(), ct);
+        var recipes = await mediator.Send(new GetRecipeOverviewQuery(), ct);
 
         var text = new StringBuilder(await Header(ct));
         text.AppendLine($"Your role: {householdContext.Role ?? "unknown"}{(CanWrite() ? "" : " (read-only: only owners and admins can make changes)")}");

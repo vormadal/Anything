@@ -411,11 +411,13 @@ per-keystroke trigram match (the part that could ever be slow) can't usefully be
 
 **MCP** (`/mcp`) — a Model Context Protocol server for Claude custom connectors, for
 categorizing and cleaning up shopping-list suggestions and for tagging recipes. Recipe tagging
-(`RecipeTagTools`: `list_recipe_tags`, `list_recipes`, `set_recipe_tags`, `rename_recipe_tag`,
-`delete_recipe_tag`; bulk write is `SetRecipeTagsCommand`, reads `GetRecipeTagOverviewQuery`)
-replaced the old recipe-tag JSON export/import (`/api/recipes/tags/export|import` and the tags
-page's Import & Export tab are gone; the rename/delete tag UI stays). `set_recipe_tags` only adds
-unless `replace=true`. Shopping categories are managed **only** here: the UI's categories, import/export and merge-duplicates screens and the `/api/suggestion-categories` endpoints were removed in favour of it (`ShoppingCategoryTools`: `get_household`,
+(`RecipeTagTools`: `list_recipe_tags`, `list_recipes`, `get_recipe`, `add_recipe_tags`,
+`remove_recipe_tags`, `rename_recipe_tag`, `delete_recipe_tag`; reads go through
+`GetRecipeOverviewQuery` — times, servings, notes, ingredients, optionally steps, so the agent
+can judge a dish — and writes through `ChangeRecipeTagsCommand`, which adds or removes individual
+tags without touching a recipe's others) replaced the old recipe-tag JSON export/import
+(`/api/recipes/tags/export|import` and the tags page's Import & Export tab are gone; the
+rename/delete tag UI stays). Shopping categories are managed **only** here: the UI's categories, import/export and merge-duplicates screens and the `/api/suggestion-categories` endpoints were removed in favour of it (`ShoppingCategoryTools`: `get_household`,
 `list_categories`, `list_uncategorized_items`, `list_items`, `list_all_items`, `create_category`,
 `rename_category`, `delete_category`, `reorder_categories`, `set_item_categories`, `rename_items`, `merge_items`; the bulk writes are
 `SetRecommendationCategoriesCommand` and `RenameRecommendationsCommand`, merge reuses
