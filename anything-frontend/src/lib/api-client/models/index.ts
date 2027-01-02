@@ -1506,6 +1506,24 @@ export interface CreateRecipeRequest extends Parsable {
      */
     servingsType?: string | null;
 }
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RecipeScanConfigResponse}
+ */
+// @ts-ignore
+export function createRecipeScanConfigResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRecipeScanConfigResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RecipeScanResponse}
+ */
+// @ts-ignore
+export function createRecipeScanResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRecipeScanResponse;
+}
 export interface CreateRecipeShareRequest extends Parsable {
     /**
      * The expiry property
@@ -3834,6 +3852,32 @@ export function deserializeIntoRecipeMultiplier(recipeMultiplier: Partial<Recipe
     return {
         "multiplier": n => { recipeMultiplier.multiplier = n.getNumberValue(); },
         "recipeId": n => { recipeMultiplier.recipeId = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RecipeScanConfigResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRecipeScanConfigResponse(recipeScanConfigResponse: Partial<RecipeScanConfigResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "enabled": n => { recipeScanConfigResponse.enabled = n.getBooleanValue(); },
+        "maxPhotos": n => { recipeScanConfigResponse.maxPhotos = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RecipeScanResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRecipeScanResponse(recipeScanResponse: Partial<RecipeScanResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "ingredients": n => { recipeScanResponse.ingredients = n.getCollectionOfPrimitiveValues<string>(); },
+        "name": n => { recipeScanResponse.name = n.getStringValue(); },
+        "steps": n => { recipeScanResponse.steps = n.getCollectionOfPrimitiveValues<string>(); },
+        "uncertain": n => { recipeScanResponse.uncertain = n.getCollectionOfPrimitiveValues<string>(); },
     }
 }
 /**
@@ -6244,6 +6288,34 @@ export interface RecipeMultiplier extends Parsable {
      */
     recipeId?: number | null;
 }
+export interface RecipeScanConfigResponse extends Parsable {
+    /**
+     * The enabled property
+     */
+    enabled?: boolean | null;
+    /**
+     * The maxPhotos property
+     */
+    maxPhotos?: number | null;
+}
+export interface RecipeScanResponse extends Parsable {
+    /**
+     * The ingredients property
+     */
+    ingredients?: string[] | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The steps property
+     */
+    steps?: string[] | null;
+    /**
+     * The uncertain property
+     */
+    uncertain?: string[] | null;
+}
 export interface RecipeShareResponse extends Parsable {
     /**
      * The createdOn property
@@ -8602,6 +8674,32 @@ export function serializeRecipeMultiplier(writer: SerializationWriter, recipeMul
     if (!recipeMultiplier || isSerializingDerivedType) { return; }
     writer.writeNumberValue("multiplier", recipeMultiplier.multiplier);
     writer.writeNumberValue("recipeId", recipeMultiplier.recipeId);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RecipeScanConfigResponse The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRecipeScanConfigResponse(writer: SerializationWriter, recipeScanConfigResponse: Partial<RecipeScanConfigResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!recipeScanConfigResponse || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("enabled", recipeScanConfigResponse.enabled);
+    writer.writeNumberValue("maxPhotos", recipeScanConfigResponse.maxPhotos);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RecipeScanResponse The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRecipeScanResponse(writer: SerializationWriter, recipeScanResponse: Partial<RecipeScanResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!recipeScanResponse || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfPrimitiveValues<string>("ingredients", recipeScanResponse.ingredients);
+    writer.writeStringValue("name", recipeScanResponse.name);
+    writer.writeCollectionOfPrimitiveValues<string>("steps", recipeScanResponse.steps);
+    writer.writeCollectionOfPrimitiveValues<string>("uncertain", recipeScanResponse.uncertain);
 }
 /**
  * Serializes information the current object
