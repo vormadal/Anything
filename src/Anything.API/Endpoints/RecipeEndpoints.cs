@@ -127,6 +127,33 @@ public static class RecipeEndpoints
         .WithParameterValidation()
         .RequireAuthorization();
 
+        group.MapGet("/scan/config", async (IMediator mediator) =>
+        {
+            return await mediator.Send(new GetRecipeScanConfigQuery());
+        })
+        .WithName("GetRecipeScanConfig")
+        .Produces<RecipeScanConfigResponse>()
+        .RequireAuthorization();
+
+        // Binds every file in the form whatever its part name: Kiota's
+        // MultipartBody keys parts by name, so the client can't repeat one.
+        group.MapPost("/scan", async (IFormFileCollection files, IMediator mediator, CancellationToken ct) =>
+        {
+            var photos = files
+                .Select(f => new RecipePhotoUpload(f.OpenReadStream(), f.ContentType, f.Length))
+                .ToList();
+            return await mediator.Send(new ScanRecipePhotosCommand(photos), ct);
+        })
+        .WithName("ScanRecipePhotos")
+        .Produces<RecipeScanResponse>()
+        .Produces(400)
+        .Produces(422)
+        .Produces(429)
+        .Produces(502)
+        .Produces(503)
+        .RequireAuthorization()
+        .DisableAntiforgery();
+
         group.MapPost("/{id}/reimport", async (int id, ReimportRecipeRequest request, IMediator mediator) =>
         {
             return await mediator.Send(new ReimportRecipeCommand(

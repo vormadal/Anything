@@ -389,6 +389,12 @@ purchase with a quantity per line, purchase history, add to inventory) and
 `/renovation/materials`. Hooks are all in `useRenovation.ts`; visual snapshots are the
 `Renovation` block at the end of `e2e/visual.spec.ts`.
 
+Recipe **scan from photo** (`GET /api/recipes/scan/config`, `POST /api/recipes/scan`, multipart with
+1-4 photos) reads a recipe with a vision model and returns text lines for review; nothing is saved. It is
+opt-in per deployment and the provider (Claude today) sits behind `IRecipeScanner`; setup and how to swap in
+a self-hosted model are in [`src/Anything.Application/agent.md`](src/Anything.Application/agent.md). It
+replaced in-browser Tesseract OCR, which was too inaccurate on phone photos to be useful.
+
 Shopping-list **add-box suggestions** (`GET /api/checklists/{id}/item-suggestions?query=&limit=`,
 `GetItemSuggestionsQuery` + the pure `ItemSuggestionRanker`) rank the list's own
 suggestable recommendations by match tier (prefix → substring → trigram) and, inside a tier, by how

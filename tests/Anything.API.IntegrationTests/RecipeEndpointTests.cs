@@ -484,6 +484,44 @@ public class RecipeEndpointTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // --- Scan from photos ---
+
+    [Fact]
+    public async Task Scan_ReceivesEveryPhoto_InOrder()
+    {
+        var client = await GetAuthenticatedHttpClientAsync();
+
+        using var content = new MultipartFormDataContent();
+        content.Add(CreateScanPhoto(size: 3), "photo1", "page1.jpg");
+        content.Add(CreateScanPhoto(size: 5), "photo2", "page2.jpg");
+
+        var response = await client.PostAsync("/api/recipes/scan", content, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        var photos = body.GetProperty("ingredients").EnumerateArray().Select(i => i.GetString());
+        Assert.Equal(["image/jpeg:3", "image/jpeg:5"], photos);
+    }
+
+    [Fact]
+    public async Task ScanConfig_ReportsAvailabilityAndPhotoLimit()
+    {
+        var client = await GetAuthenticatedHttpClientAsync();
+
+        var body = await client.GetFromJsonAsync<JsonElement>(
+            "/api/recipes/scan/config", TestContext.Current.CancellationToken);
+
+        Assert.True(body.GetProperty("enabled").GetBoolean());
+        Assert.Equal(4, body.GetProperty("maxPhotos").GetInt32());
+    }
+
+    private static ByteArrayContent CreateScanPhoto(int size)
+    {
+        var photo = new ByteArrayContent(new byte[size]);
+        photo.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        return photo;
+    }
+
     // --- Add to Shopping List ---
 
     [Fact]

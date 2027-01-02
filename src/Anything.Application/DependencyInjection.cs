@@ -2,6 +2,7 @@ using Anything.Application.Common;
 using Anything.Application.Configuration;
 using Anything.Application.Notifications;
 using Anything.Application.Services;
+using Anything.Application.Services.RecipeScanning;
 using Anything.Core.Services;
 using Anything.Mediator;
 using Lib.Net.Http.WebPush;
@@ -70,6 +71,11 @@ public static class DependencyInjection
             AutomaticDecompression = System.Net.DecompressionMethods.All,
         });
 
+        // Recipe photo scanning. To switch provider (e.g. to a self-hosted
+        // vision model), implement IRecipeScanner and change this one line.
+        services.AddSingleton<IRecipeScanner, ClaudeRecipeScanner>();
+        services.AddSingleton<RecipeScanQuota>();
+
         // Configuration
         services.AddOptions<ImageSettings>()
             .Bind(configuration.GetSection(ImageSettings.SectionName))
@@ -88,6 +94,12 @@ public static class DependencyInjection
         // absent section must leave the app starting exactly as before.
         services.AddOptions<PushSettings>()
             .Bind(configuration.GetSection(PushSettings.SectionName));
+
+        // Opt-in like push: without a key the photo import is simply hidden.
+        services.AddOptions<RecipeScanSettings>()
+            .Bind(configuration.GetSection(RecipeScanSettings.SectionName));
+        services.AddOptions<ClaudeRecipeScanSettings>()
+            .Bind(configuration.GetSection(ClaudeRecipeScanSettings.SectionName));
 
         return services;
     }

@@ -12,6 +12,8 @@ import { ParseTextRequestBuilderRequestsMetadata, type ParseTextRequestBuilder }
 // @ts-ignore
 import { ParseUrlRequestBuilderRequestsMetadata, type ParseUrlRequestBuilder } from './parseUrl/index';
 // @ts-ignore
+import { ScanRequestBuilderNavigationMetadata, ScanRequestBuilderRequestsMetadata, type ScanRequestBuilder } from './scan/index';
+// @ts-ignore
 import { TagsRequestBuilderNavigationMetadata, TagsRequestBuilderRequestsMetadata, type TagsRequestBuilder } from './tags/index';
 // @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
@@ -32,6 +34,10 @@ export interface RecipesRequestBuilder extends BaseRequestBuilder<RecipesRequest
      * The parseUrl property
      */
     get parseUrl(): ParseUrlRequestBuilder;
+    /**
+     * The scan property
+     */
+    get scan(): ScanRequestBuilder;
     /**
      * The tags property
      */
@@ -98,6 +104,10 @@ export const RecipesRequestBuilderNavigationMetadata: Record<Exclude<keyof Recip
     },
     parseUrl: {
         requestsMetadata: ParseUrlRequestBuilderRequestsMetadata,
+    },
+    scan: {
+        requestsMetadata: ScanRequestBuilderRequestsMetadata,
+        navigationMetadata: ScanRequestBuilderNavigationMetadata,
     },
     tags: {
         requestsMetadata: TagsRequestBuilderRequestsMetadata,
