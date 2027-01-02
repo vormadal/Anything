@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using Anything.Application.Notifications;
+using Anything.Application.Services.RecipeScanning;
+using Anything.Contracts.Recipes;
 using Anything.Core.Entities;
 using Anything.Core.Services;
 using Anything.Database;
@@ -89,6 +91,15 @@ public class AnythingApiFactory : WebApplicationFactory<Program>
             if (pushSenderDescriptor != null)
                 services.Remove(pushSenderDescriptor);
             services.AddScoped<IPushSender, NoOpPushSender>();
+
+            // Replace the photo scanner so no test ever calls a paid external
+            // API. Consequence: scanning reads as configured here; the
+            // unconfigured path is covered by the Application unit tests.
+            var recipeScannerDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(IRecipeScanner));
+            if (recipeScannerDescriptor != null)
+                services.Remove(recipeScannerDescriptor);
+            services.AddSingleton<IRecipeScanner, StubRecipeScanner>();
         });
     }
 
@@ -184,6 +195,16 @@ internal static class TestVapidKeys
 file class NoOpPushSender : IPushSender
 {
     public Task Send(PushDispatch dispatch, CancellationToken ct = default) => Task.CompletedTask;
+}
+
+/// <summary>Echoes what it was given, so a test can see that every photo arrived, in order.</summary>
+file class StubRecipeScanner : IRecipeScanner
+{
+    public bool IsConfigured => true;
+
+    public Task<RecipeScanResponse?> Scan(IReadOnlyList<RecipePhoto> photos, CancellationToken ct = default) =>
+        Task.FromResult<RecipeScanResponse?>(new RecipeScanResponse(
+            "Scanned recipe", [.. photos.Select(p => $"{p.MediaType}:{p.Data.Length}")], ["Mix."], []));
 }
 
 file class NoOpImageStorageService : IImageStorageService

@@ -57,6 +57,28 @@ Recipients are always intersected with the household's members, including when
 `RecipientUserIds` is given — a caller can't address someone outside the
 household.
 
+## Recipe photo scanning
+
+`Services/RecipeScanning/` reads a recipe from up to four photos with a vision
+model. `ScanRecipePhotosHandler` owns validation, the daily household quota and
+the HTTP statuses, and saves nothing: the user reviews the result first.
+
+- **`IRecipeScanner` is the provider seam.** `ClaudeRecipeScanner` is the only
+  class that knows about Claude. To use something else, such as a self-hosted
+  model, write one class: send `RecipeScanFormat.Instructions`, `SchemaJson` and
+  the photos, pass the answer to `RecipeScanFormat.Parse`, and throw
+  `RecipeScanException` on failure. Then change its registration in
+  `DependencyInjection.cs`. Keep provider names out of the contracts, the
+  endpoints and the frontend.
+- **Opt-in like Web Push.** It needs `RecipeScan__Claude__ApiKey` and
+  `RecipeScan__Claude__Model` in the environment. Without both, `scan/config`
+  says `enabled: false` and the frontend hides the option.
+  `RecipeScan__DailyLimitPerHousehold` defaults to 30.
+- **Don't give a scanner an `IHttpClientFactory` client.** ServiceDefaults adds
+  the standard resilience handler to all of them, and its 10-second attempt
+  timeout is shorter than a normal scan. nginx's 60-second limit is the upper
+  bound, so a scanner must give up before that.
+
 ## Web Push
 
 `NotificationDispatcher` enqueues a `PushDispatch` after it has saved and

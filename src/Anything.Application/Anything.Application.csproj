@@ -13,6 +13,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Recipe photo scanning. Used only by ClaudeRecipeScanner (IRecipeScanner). -->
+    <PackageReference Include="Anthropic" Version="13.25.0" />
     <PackageReference Include="Minio" Version="7.0.0" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
