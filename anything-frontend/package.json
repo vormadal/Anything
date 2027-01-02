@@ -4,10 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "predev": "npm run copy:tesseract",
     "generate:icons": "node scripts/generate-icons.mjs",
-    "copy:tesseract": "node scripts/copy-tesseract-assets.mjs",
-    "prebuild": "npm run generate:icons && npm run copy:tesseract",
+    "prebuild": "npm run generate:icons",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -56,8 +54,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.3",
-    "tesseract.js": "^7.0.0"
+    "tailwind-merge": "^3.7.3"
   },
   "overrides": {
     "@radix-ui/react-focus-scope": "1.3.1",

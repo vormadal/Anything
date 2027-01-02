@@ -1,6 +1,6 @@
 /**
  * Client-side image helpers shared by every feature that lets a user attach a
- * photo (inventory/bill attachments, recipe images, note images, OCR scans):
+ * photo (inventory/bill attachments, recipe images, note images, recipe scans):
  * downscaling and size-capping before upload.
  */
 

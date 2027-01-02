@@ -1039,6 +1039,9 @@ async function setupApiMocks(page: Page) {
       route.fulfill({ status: 204, body: "" });
     }
   });
+  await page.route("**/api/recipes/scan/config", (route) =>
+    route.fulfill({ json: { enabled: true, maxPhotos: 4 } })
+  );
   // Push. The settings page reads this on every visit, and a real Chromium
   // *does* support Web Push — so without a route here the request goes
   // unmocked and networkidle never resolves.
@@ -2526,14 +2529,56 @@ test.describe("Visual Snapshots - Authenticated Pages", () => {
     );
   });
 
+  test("new recipe - mode selection without photo scanning", async ({ page }) => {
+    await page.route("**/api/recipes/scan/config", (route) =>
+      route.fulfill({ json: { enabled: false, maxPhotos: 4 } })
+    );
+    await page.goto("/recipes/new");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("button", { name: /import from url/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /scan from photo/i })).toHaveCount(0);
+    await expect(page).toHaveScreenshot("recipes-new-without-scan.png", screenshotOptions);
+  });
+
   test("new recipe - scan from photo (pick phase)", async ({ page }) => {
     await page.goto("/recipes/new");
     await page.getByRole("button", { name: /scan from photo/i }).click();
-    await expect(page.getByText("Take or choose a photo")).toBeVisible();
-    await expect(page).toHaveScreenshot(
-      "recipes-new-photo-pick.png",
-      screenshotOptions
-    );
+    await expect(page.getByText("Take or choose photos")).toBeVisible();
+    await expect(page).toHaveScreenshot("recipes-new-scan-pick.png", screenshotOptions);
+  });
+
+  test("new recipe - scan from photo (photos, reading and review)", async ({ page }) => {
+    let finishScan = () => {};
+    const scanFinished = new Promise<void>((resolve) => { finishScan = resolve; });
+    await page.route("**/api/recipes/scan", async (route) => {
+      await scanFinished;
+      await route.fulfill({
+        json: {
+          name: "Pandekager",
+          ingredients: ["250 g hvedemel", "[?] dl mælk", "3 æg"],
+          steps: ["Pisk mel, mælk og æg sammen.", "Bag tynde pandekager på en varm pande."],
+          uncertain: ["Mængden af mælk er dækket af en plet"],
+        },
+      });
+    });
+    await page.goto("/recipes/new");
+    await page.getByRole("button", { name: /scan from photo/i }).click();
+    const photo = await page.screenshot();
+    await page.getByLabel("Recipe photos").setInputFiles([
+      { name: "page1.png", mimeType: "image/png", buffer: photo },
+      { name: "page2.png", mimeType: "image/png", buffer: photo },
+    ]);
+    await expect(page.getByRole("img", { name: "Page 2" })).toBeVisible();
+    await expect(page).toHaveScreenshot("recipes-new-scan-photos.png", screenshotOptions);
+
+    await page.getByRole("button", { name: "Read recipe" }).click();
+    await expect(page.getByText(/Reading the recipe/)).toBeVisible();
+    await expect(page).toHaveScreenshot("recipes-new-scan-reading.png", screenshotOptions);
+
+    finishScan();
+    await expect(page.getByText("Hard to read, please check:")).toBeVisible();
+    await expect(page.getByLabel("Name")).toHaveValue("Pandekager");
+    await expect(page).toHaveScreenshot("recipes-new-scan-review.png", screenshotOptions);
   });
 
   // ---- Bills ----

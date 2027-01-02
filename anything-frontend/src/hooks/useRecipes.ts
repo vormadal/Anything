@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiClient, buildFileUploadBody } from "@/lib/apiClient";
-import { assertUploadSize, prepareImageForUpload, uploadErrorMessage } from "@/lib/images";
+import { apiClient, buildFilesUploadBody, buildFileUploadBody } from "@/lib/apiClient";
+import { assertUploadSize, downscaleImage, prepareImageForUpload, uploadErrorMessage } from "@/lib/images";
 import type {
   Recipe,
   RecipeListItemResponse,
@@ -13,6 +13,8 @@ import type {
   ParsedRecipeResponse,
   ParsedIngredient,
   ParsedStep,
+  RecipeScanConfigResponse,
+  RecipeScanResponse,
   RecipeTag,
 } from "@/lib/api-client/models/index";
 
@@ -368,6 +370,43 @@ export function useParseRecipeFromUrl() {
           throw Object.assign(e as Error, { status: kiota.responseStatusCode });
         }
         throw e;
+      }
+    },
+  });
+}
+
+// Vision models read detail up to about this size; larger only slows the upload.
+const MAX_SCAN_DIMENSION = 2576;
+
+const SCAN_ERROR_MESSAGES: Record<number, string> = {
+  400: "These photos can't be used. Choose PNG, JPEG or WebP images.",
+  413: "The photos are too large together. Try fewer photos.",
+  422: "No recipe found in the photos. Try a sharper photo or create the recipe manually.",
+  429: "Your household has used all its photo scans for today. Try again tomorrow.",
+  503: "Reading recipes from photos isn't set up on this server.",
+};
+const SCAN_FAILED_MESSAGE = "Couldn't read the recipe right now. Please try again.";
+
+/** Whether this server can read recipes from photos, and how many at a time. */
+export function useRecipeScanConfig() {
+  return useQuery({
+    queryKey: ["recipeScanConfig"],
+    queryFn: async (): Promise<RecipeScanConfigResponse | null> =>
+      (await apiClient.api.recipes.scan.config.get()) ?? null,
+  });
+}
+
+/** Reads a recipe from photos for review. Rejects with a message that can be shown as is. */
+export function useScanRecipePhotos() {
+  return useMutation({
+    mutationFn: async (photos: File[]): Promise<RecipeScanResponse> => {
+      const images = await Promise.all(photos.map((photo) => downscaleImage(photo, MAX_SCAN_DIMENSION)));
+      try {
+        const body = await buildFilesUploadBody(images);
+        return (await apiClient.api.recipes.scan.post(body)) as RecipeScanResponse;
+      } catch (e) {
+        const status = (e as { responseStatusCode?: number }).responseStatusCode;
+        throw new Error(SCAN_ERROR_MESSAGES[status ?? 0] ?? SCAN_FAILED_MESSAGE);
       }
     },
   });

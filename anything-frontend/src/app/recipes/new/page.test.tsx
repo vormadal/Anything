@@ -12,10 +12,12 @@ jest.mock("next/navigation", () => ({
 const mockCreateRecipe = jest.fn();
 const mockImportRecipe = jest.fn();
 const mockParseFromUrl = jest.fn();
+const mockScanConfig = jest.fn();
 jest.mock("@/hooks/useRecipes", () => ({
   useCreateRecipe: () => ({ mutateAsync: mockCreateRecipe, isPending: false }),
   useImportRecipe: () => ({ mutateAsync: mockImportRecipe, isPending: false }),
   useParseRecipeFromUrl: () => ({ mutateAsync: mockParseFromUrl, isPending: false }),
+  useRecipeScanConfig: () => ({ data: mockScanConfig() }),
 }));
 
 jest.mock("./PhotoImport", () => ({
@@ -31,6 +33,8 @@ function setOnline(value: boolean) {
 }
 
 describe("NewRecipePage", () => {
+  beforeEach(() => mockScanConfig.mockReturnValue({ enabled: true, maxPhotos: 4 }));
+
   afterEach(() => {
     setOnline(true);
     jest.clearAllMocks();
@@ -42,6 +46,16 @@ describe("NewRecipePage", () => {
     expect(screen.getByText("Scan from photo")).toBeInTheDocument();
     expect(screen.getByText("Create manually")).toBeInTheDocument();
   });
+
+  it.each([{ enabled: false, maxPhotos: 4 }, undefined])(
+    "hides photo scanning when the server doesn't offer it (%p)",
+    (config) => {
+      mockScanConfig.mockReturnValue(config);
+      renderWithClient(<NewRecipePage />);
+      expect(screen.queryByText("Scan from photo")).not.toBeInTheDocument();
+      expect(screen.getByText("Create manually")).toBeInTheDocument();
+    }
+  );
 
   it("creates a recipe manually", async () => {
     const user = userEvent.setup();

@@ -207,3 +207,23 @@ export async function buildFileUploadBody(file: File): Promise<MultipartBody> {
   );
   return multipartBody;
 }
+
+/**
+ * Like `buildFileUploadBody` for several files. Each gets its own part name
+ * ("file1", "file2", …) because Kiota keys parts by name and would otherwise
+ * keep only the last one; the endpoint must bind every file in the form.
+ */
+export async function buildFilesUploadBody(files: Blob[]): Promise<MultipartBody> {
+  const multipartBody = createMultipartBody();
+  for (const [index, file] of files.entries()) {
+    const partName = `file${index + 1}`;
+    multipartBody.addOrReplacePart(
+      partName,
+      file.type || "application/octet-stream",
+      await file.arrayBuffer(),
+      undefined,
+      partName
+    );
+  }
+  return multipartBody;
+}

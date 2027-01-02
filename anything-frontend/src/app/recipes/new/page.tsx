@@ -5,6 +5,7 @@ import {
   useCreateRecipe,
   useImportRecipe,
   useParseRecipeFromUrl,
+  useRecipeScanConfig,
 } from "@/hooks/useRecipes";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ export default function NewRecipePage() {
   const createRecipe = useCreateRecipe();
   const importRecipe = useImportRecipe();
   const parseFromUrl = useParseRecipeFromUrl();
+  const { data: scanConfig } = useRecipeScanConfig();
   const router = useRouter();
   const isOnline = useOnlineStatus();
 
@@ -108,18 +110,19 @@ export default function NewRecipePage() {
                 automatically.
               </p>
             </button>
-            <button
-              onClick={() => setMode("photo")}
-              className="p-5 rounded-lg border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 cursor-pointer text-left space-y-2 transition-colors"
-            >
-              <div className="font-semibold text-gray-900 dark:text-white">
-                Scan from photo
-              </div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Take a photo of a recipe and we&apos;ll extract the text to get
-                you started.
-              </p>
-            </button>
+            {scanConfig?.enabled && (
+              <button
+                onClick={() => setMode("photo")}
+                className="p-5 rounded-lg border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 cursor-pointer text-left space-y-2 transition-colors"
+              >
+                <div className="font-semibold text-gray-900 dark:text-white">
+                  Scan from photo
+                </div>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  Take photos of a recipe and we&apos;ll read it for you to review.
+                </p>
+              </button>
+            )}
             <button
               onClick={() => setMode("manual")}
               className="p-5 rounded-lg border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 cursor-pointer text-left space-y-2 transition-colors"
@@ -147,7 +150,12 @@ export default function NewRecipePage() {
           {mode === "manual" && "New Recipe"}
         </h2>
 
-        {mode === "photo" && <PhotoImport onBack={() => setMode("select")} />}
+        {mode === "photo" && (
+          <PhotoImport
+            maxPhotos={scanConfig?.maxPhotos ?? 1}
+            onBack={() => setMode("select")}
+          />
+        )}
 
         {mode === "url" && (
           <form onSubmit={handleParse} className="space-y-4">
